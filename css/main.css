@@ -474,3 +474,12 @@ body.is-home .welcome-section {
   .admin-controls{gap:9px}
   .admin-controls .admin-logout-button{min-height:34px;padding:0 9px;font-size:11px}
 }
+
+
+/* Markdown rules TOC anchor targets */
+html {
+  scroll-behavior: smooth;
+}
+.rules-content .rule-index-target {
+  scroll-margin-top: 96px;
+}

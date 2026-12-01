@@ -62,12 +62,74 @@
     if(view==="teamGate")teamGateView.hidden=false;
     document.querySelectorAll("[data-view]").forEach(btn=>btn.classList.toggle("active",btn.dataset.view===view));window.scrollTo({top:0,behavior:"smooth"});
   }
-  async function loadPublishedRules(){try{const html=await TFC.loadRules();if(html){const article=document.querySelector(".rules-content");if(article)article.innerHTML=window.DOMPurify?DOMPurify.sanitize(html):html;}}catch(e){console.warn("Using bundled rules because database could not be reached.",e);}}
+  function normalizeRuleHeading(text){
+    return String(text||"")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g,"")
+      .replace(/[đĐ]/g,"d")
+      .toLowerCase()
+      .replace(/\s+/g," ")
+      .trim();
+  }
+
+  function attachRuleSectionAnchors(article){
+    if(!article)return;
+    const headings=Array.from(article.querySelectorAll("h2"));
+    const chapters=[
+      {id:"rule-time", keyword:"thoi gian thi dau"},
+      {id:"rule-start", keyword:"bat dau va tiep tuc tran dau"},
+      {id:"rule-keeper", keyword:"thu mon"}
+    ];
+
+    chapters.forEach((chapter,index)=>{
+      // Prefer the numbered Markdown heading (e.g. "1. THỜI GIAN THI ĐẤU").
+      let target=headings.find(heading=>{
+        const text=normalizeRuleHeading(heading.textContent);
+        return text.includes(chapter.keyword) &&
+          (new RegExp("^"+(index+1)+"[.)]?\\s*").test(text) || index===2);
+      });
+
+      // Fallback: find the matching heading even if the admin changed/removed
+      // the chapter number while keeping the chapter wording.
+      if(!target){
+        target=headings.find(heading=>normalizeRuleHeading(heading.textContent).includes(chapter.keyword));
+      }
+
+      if(target){
+        target.id=chapter.id;
+        target.classList.add("rule-index-target");
+      }
+    });
+  }
+
+  async function loadPublishedRules(){
+    try{
+      const html=await TFC.loadRules();
+      if(html){
+        const article=document.querySelector(".rules-content");
+        if(article){
+          article.innerHTML=window.DOMPurify?DOMPurify.sanitize(html):html;
+          attachRuleSectionAnchors(article);
+        }
+      }
+    }catch(e){
+      console.warn("Using bundled rules because database could not be reached.",e);
+    }
+  }
   $("themeButton").addEventListener("click",()=>setTheme(document.body.dataset.theme==="dark"?"light":"dark"));
   $("languageButton").addEventListener("click",()=>{const menu=$("languageMenu");menu.hidden=!menu.hidden;$("languageButton").setAttribute("aria-expanded",String(!menu.hidden));});
   document.querySelectorAll(".language-option").forEach(btn=>btn.addEventListener("click",()=>{setLanguage(btn.dataset.lang);$("languageMenu").hidden=true;$("languageButton").setAttribute("aria-expanded","false");}));
   document.addEventListener("click",ev=>{if(!ev.target.closest(".language-wrap")){$("languageMenu").hidden=true;$("languageButton").setAttribute("aria-expanded","false");}});
   document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
+  document.querySelector(".rules-index")?.addEventListener("click",event=>{
+    const link=event.target.closest('a[href^="#rule-"]');
+    if(!link)return;
+    const target=document.getElementById(link.getAttribute("href").slice(1));
+    if(!target)return;
+    event.preventDefault();
+    target.scrollIntoView({behavior:"smooth",block:"start"});
+    if(history.replaceState)history.replaceState(null,"",link.getAttribute("href"));
+  });
   adminShortcut.addEventListener("click",()=>{
     window.location.href=currentUserIsAdmin?"./admin/?mode=edit":"./admin/";
   });

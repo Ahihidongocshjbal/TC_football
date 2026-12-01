@@ -9,10 +9,32 @@
 <form id="loginForm"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required placeholder="Nhập username"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu"><button class="admin-primary" type="submit" id="loginButton">Đăng nhập</button><p class="form-message" id="loginMessage" role="alert"></p></form><p class="muted tiny">Khu vực chỉ dành cho quản trị viên được cấp quyền.</p></section>
 <section class="dashboard" id="dashboard" hidden><div class="dashboard-heading"><div><p class="section-eyebrow">CONTROL CENTER</p><h1>Admin Dashboard</h1><p class="muted">Quản lý nội dung Truechip Football Championship.</p></div><button class="admin-logout" id="logoutButton">Đăng xuất</button></div>
 <nav class="admin-tabs"><button class="admin-tab active" data-panel="rulesPanel">📜 Luật thi đấu</button><button class="admin-tab" data-panel="overviewPanel">⚙️ Tổng quan</button></nav>
-<section class="admin-card" id="rulesPanel"><div class="card-heading"><div><h2>Chỉnh sửa luật thi đấu</h2><p class="muted">Chỉnh nội dung trực tiếp bên dưới. Nhấn lưu để cập nhật website.</p></div><span class="save-state" id="saveState">Chưa có thay đổi</span></div>
-<div class="editor-tools"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="insertUnorderedList">• Danh sách</button><button type="button" data-block="h2">Tiêu đề</button><button type="button" data-block="p">Đoạn văn</button></div>
-<div id="rulesEditor" class="rules-editor" contenteditable="true" spellcheck="true" aria-label="Nội dung luật thi đấu"></div>
-<div class="editor-footer"><span class="muted tiny">Nội dung được lưu trong database, không ghi đè source code.</span><button class="admin-primary save-button" id="saveRulesButton">Lưu thay đổi</button></div><p class="form-message" id="saveMessage" role="status"></p></section>
-<section class="admin-card overview-card" id="overviewPanel" hidden><h2>Các chức năng quản trị</h2><div class="overview-item"><span>📜</span><div><b>Luật thi đấu</b><p class="muted">Đã có giao diện chỉnh sửa và lưu database.</p></div><span class="tag-ready">Đang triển khai</span></div><div class="overview-item"><span>⚽</span><div><b>Chia team & bảng đấu</b><p class="muted">Chỉ admin được mở từ website.</p></div><span class="tag-next">Đã có sẵn</span></div><div class="overview-item"><span>🏆</span><div><b>Mùa giải</b><p class="muted">Sẽ phát triển ở giai đoạn tiếp theo.</p></div><span class="tag-next">Chưa triển khai</span></div></section>
+<section class="admin-card" id="rulesPanel"><div class="card-heading"><div><h2>Chỉnh sửa luật thi đấu</h2><p class="muted">Sửa file Markdown gốc và xem trước giao diện website ngay bên cạnh. Nhấn lưu để cập nhật website.</p></div><span class="save-state" id="saveState">Chưa có thay đổi</span></div>
+<div class="markdown-toolbar">
+  <div class="markdown-toolbar-copy">
+    <strong>Markdown Editor</strong>
+    <span>Chỉnh sửa văn bản gốc ở bên trái, xem kết quả ngay bên phải.</span>
+  </div>
+  <div class="markdown-toolbar-actions">
+    <button type="button" class="admin-secondary" id="reloadRulesButton">↻ Tải lại</button>
+    <button type="button" class="admin-secondary" id="downloadRulesButton">↓ Tải file .md</button>
+  </div>
+</div>
+<div class="markdown-workspace">
+  <section class="markdown-pane">
+    <div class="markdown-pane-heading"><label for="rulesMarkdownEditor">NỘI DUNG MARKDOWN (.MD)</label><span id="markdownLineCount">0 dòng</span></div>
+    <textarea id="rulesMarkdownEditor" class="markdown-source" spellcheck="true" wrap="off" aria-label="Nội dung luật thi đấu dạng Markdown" placeholder="# LUẬT THI ĐẤU"></textarea>
+  </section>
+  <section class="markdown-pane">
+    <div class="markdown-pane-heading"><span>BẢN XEM TRƯỚC</span><span>Live preview</span></div>
+    <div id="rulesPreview" class="markdown-preview" aria-live="polite"></div>
+  </section>
+</div>
+<div class="editor-footer">
+  <span class="muted tiny">Save xong website công khai sẽ hiển thị nội dung mới.</span>
+  <button class="admin-primary save-button" id="saveRulesButton">Lưu thay đổi</button>
+</div>
+<p class="form-message" id="saveMessage" role="status"></p></section>
+<section class="admin-card overview-card" id="overviewPanel" hidden><h2>Các chức năng quản trị</h2><div class="overview-item"><span>📜</span><div><b>Luật thi đấu</b><p class="muted">Đã có giao diện chỉnh sửa và lưu database.</p></div><span class="tag-next">Đã có sẵn</span></div><div class="overview-item"><span>⚽</span><div><b>Chia team & bảng đấu</b><p class="muted">Chỉ admin được mở từ website.</p></div><span class="tag-next">Đã có sẵn</span></div><div class="overview-item"><span>🏆</span><div><b>Mùa giải</b><p class="muted">Sẽ phát triển ở giai đoạn tiếp theo.</p></div><span class="tag-next">Chưa triển khai</span></div></section>
 </section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script><script src="../js/supabase-config.js"></script><script src="../js/backend.js"></script><script src="./admin.js"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script><script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script><script src="https://cdn.jsdelivr.net/npm/turndown@7.2.0/dist/turndown.js"></script><script src="../js/supabase-config.js"></script><script src="../js/backend.js"></script><script src="./admin.js"></script></body></html>
