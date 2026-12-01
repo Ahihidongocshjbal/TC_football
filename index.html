@@ -18,7 +18,10 @@
         </span>
       </a>
       <div class="header-actions">
-        <button class="admin-button" type="button" id="adminShortcut" data-i18n="adminLogin">Đăng nhập admin</button>
+        <div class="admin-controls" id="adminControls">
+          <button class="admin-button" type="button" id="adminShortcut" data-i18n="adminLogin" hidden>Đăng nhập admin</button>
+          <button class="admin-logout-button" type="button" id="adminLogout" hidden>Đăng xuất</button>
+        </div>
         <button class="icon-button theme-button" id="themeButton" type="button" aria-label="Toggle theme">
           <span id="themeIcon" aria-hidden="true">☀️</span>
           <span class="control-label" id="themeLabel">Light</span>

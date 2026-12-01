@@ -1,17 +1,60 @@
 (() => {
   const $ = id => document.getElementById(id);
   const homeView=$("homeView"), placeholderView=$("placeholderView"), rulesView=$("rulesView"), toolView=$("toolView"), teamGateView=$("teamGateView");
-  const frame=$("teamFrame"); let currentView="home";
+  const frame=$("teamFrame"), adminShortcut=$("adminShortcut"), adminLogout=$("adminLogout");
+  let currentView="home";
+  let currentUserIsAdmin=false;
+  let adminStatusResolved=false;
+  let adminCheckInFlight=null;
+
   const storedLang=localStorage.getItem("tfc-language")||"vi", storedTheme=localStorage.getItem("tfc-theme")||"dark";
+
+  function updateAdminShortcut(){
+    if(!adminShortcut)return;
+    const label=currentUserIsAdmin
+      ? (siteLang==="vi" ? "Chỉnh sửa" : "Edit page")
+      : siteT("adminLogin");
+    adminShortcut.textContent=label;
+    adminShortcut.setAttribute("aria-label",label);
+    adminShortcut.title=currentUserIsAdmin
+      ? (siteLang==="vi" ? "Mở trang quản trị" : "Open admin dashboard")
+      : label;
+    adminShortcut.classList.toggle("admin-edit-mode",currentUserIsAdmin);
+    adminShortcut.hidden=currentView!=="home" || !adminStatusResolved;
+    if(adminLogout){
+      adminLogout.textContent=siteLang==="vi"?"Đăng xuất":"Log out";
+      adminLogout.setAttribute("aria-label",adminLogout.textContent);
+      adminLogout.title=adminLogout.textContent;
+      adminLogout.hidden=currentView!=="home" || !adminStatusResolved || !currentUserIsAdmin;
+    }
+  }
+
+  async function refreshAdminStatus(){
+    if(adminCheckInFlight)return adminCheckInFlight;
+    adminCheckInFlight=(async()=>{
+      try{
+        currentUserIsAdmin=await TFC.isAdmin();
+      }catch(e){
+        currentUserIsAdmin=false;
+        console.warn("Could not verify admin session.",e);
+      }finally{
+        adminStatusResolved=true;
+        updateAdminShortcut();
+        adminCheckInFlight=null;
+      }
+    })();
+    return adminCheckInFlight;
+  }
+
   function setTheme(theme){const value=theme==="light"?"light":"dark";document.body.dataset.theme=value;$("themeIcon").textContent=value==="dark"?"☀️":"🌙";$("themeLabel").textContent=value==="dark"?siteT("light"):siteT("dark");localStorage.setItem("tfc-theme",value);frame.contentWindow?.postMessage({type:"site-theme",theme:value},"*");}
-  function setLanguage(lang){applySiteLanguage(lang);localStorage.setItem("tfc-language",siteLang);$("languageFlag").src=siteLang==="vi"?"./images/homepage/vietnam.png":"./images/homepage/uk.png";$("languageCode").textContent=siteLang==="vi"?"VIE":"ENG";$("themeLabel").textContent=document.body.dataset.theme==="dark"?siteT("light"):siteT("dark");frame.contentWindow?.postMessage({type:"site-language",lang:siteLang},"*");}
+  function setLanguage(lang){applySiteLanguage(lang);localStorage.setItem("tfc-language",siteLang);$("languageFlag").src=siteLang==="vi"?"./images/homepage/vietnam.png":"./images/homepage/uk.png";$("languageCode").textContent=siteLang==="vi"?"VIE":"ENG";$("themeLabel").textContent=document.body.dataset.theme==="dark"?siteT("light"):siteT("dark");frame.contentWindow?.postMessage({type:"site-language",lang:siteLang},"*");updateAdminShortcut();}
   function hideViews(){[homeView,placeholderView,rulesView,toolView,teamGateView].forEach(v=>{if(v)v.hidden=true;});}
   async function showView(view){
     if(view==="team"){
       let admin=false;try{admin=await TFC.isAdmin();}catch(e){}
       if(!admin){view="teamGate";}
     }
-    currentView=view;document.body.classList.toggle("is-home",view==="home");hideViews();$("adminShortcut").hidden=view!=="home";
+    currentView=view;document.body.classList.toggle("is-home",view==="home");hideViews();updateAdminShortcut();
     if(view==="home")homeView.hidden=false;
     if(view==="season"){placeholderView.hidden=false;$("placeholderIcon").textContent="🏆";$("placeholderTitle").textContent=siteT("seasonTitle");}
     if(view==="rules"){rulesView.hidden=false;loadPublishedRules();}
@@ -25,8 +68,36 @@
   document.querySelectorAll(".language-option").forEach(btn=>btn.addEventListener("click",()=>{setLanguage(btn.dataset.lang);$("languageMenu").hidden=true;$("languageButton").setAttribute("aria-expanded","false");}));
   document.addEventListener("click",ev=>{if(!ev.target.closest(".language-wrap")){$("languageMenu").hidden=true;$("languageButton").setAttribute("aria-expanded","false");}});
   document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
-  $("adminShortcut").addEventListener("click",()=>window.location.href="./admin/");
+  adminShortcut.addEventListener("click",()=>{
+    window.location.href=currentUserIsAdmin?"./admin/?mode=edit":"./admin/";
+  });
+  if(adminLogout){
+    adminLogout.addEventListener("click",async()=>{
+      adminLogout.disabled=true;
+      const originalLabel=adminLogout.textContent;
+      adminLogout.textContent=siteLang==="vi"?"Đang đăng xuất...":"Signing out...";
+      try{
+        await TFC.signOut();
+        currentUserIsAdmin=false;
+        adminStatusResolved=true;
+        updateAdminShortcut();
+      }catch(e){
+        console.error("Admin sign-out failed.",e);
+        alert(siteLang==="vi"?"Đăng xuất chưa thành công. Vui lòng thử lại.":"Sign out failed. Please try again.");
+        await refreshAdminStatus();
+      }finally{
+        adminLogout.disabled=false;
+        if(adminLogout.hidden===false)adminLogout.textContent=originalLabel;
+      }
+    });
+  }
+  window.addEventListener("focus",refreshAdminStatus);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAdminStatus();});
   frame.addEventListener("load",()=>{frame.contentWindow.postMessage({type:"site-language",lang:siteLang},"*");frame.contentWindow.postMessage({type:"site-theme",theme:document.body.dataset.theme},"*");});
   window.addEventListener("message",ev=>{if(ev.data?.type==="team-height"&&Number.isFinite(ev.data.height))frame.style.height=Math.max(850,Math.ceil(ev.data.height))+"px";});
-  $("year").textContent=new Date().getFullYear();setLanguage(storedLang);setTheme(storedTheme);showView("home");
+  $("year").textContent=new Date().getFullYear();
+  setLanguage(storedLang);
+  setTheme(storedTheme);
+  showView("home");
+  refreshAdminStatus();
 })();
