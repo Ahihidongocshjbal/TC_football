@@ -19,3 +19,11 @@ Upload the contents of this folder to the repository root. In Settings → Pages
 
 ## TeamDraft
 The existing 4/5-team randomizer logic is preserved in `team-draft.html`.
+
+## Admin & persistent rules (new)
+- Admin page: `/admin/` (username is mapped to an internal Supabase Auth email).
+- TeamDraft is gated behind an admin session, including direct access to `team-draft.html`.
+- Rules can be edited in Admin and saved to Supabase; public Rules reads the saved version.
+- Setup: follow `HUONG_DAN_ADMIN.md` and run `supabase/setup.sql` in the Supabase SQL Editor.
+- Add the Supabase Project URL and anon/publishable key to `js/supabase-config.js`. Never use a service-role key in frontend code.
+- Until Supabase is configured and the admin account is created/authorized, admin login and database saving are intentionally unavailable. Existing static site content remains available.

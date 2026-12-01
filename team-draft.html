@@ -97,6 +97,9 @@ body[data-theme="light"] .notice{background:#edf8f2;border-color:#c9e8d7;color:#
 body[data-theme="light"] .notice strong{color:#1d4b35}
 @media(max-width:620px){.app-topline{align-items:flex-start;flex-direction:column}.app-topline .pill{display:inline-flex}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/supabase-config.js"></script><script src="./js/backend.js"></script>
+<script>document.documentElement.style.visibility='hidden';window.addEventListener('DOMContentLoaded',async()=>{try{if(await window.TFC.isAdmin()){document.documentElement.style.visibility='visible';}else{window.top.location.href='./index.html';}}catch(e){window.top.location.href='./index.html';}});</script>
 </head>
 <body>
 <div class="wrap">

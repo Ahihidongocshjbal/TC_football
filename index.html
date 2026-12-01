@@ -73,7 +73,7 @@
             <span data-i18n="rules">Luật thi đấu</span>
             <small data-i18n="rulesSub">Thể lệ & quy định</small>
           </button>
-          <button class="feature-card feature-primary" type="button" data-view="team">
+          <button class="feature-card" type="button" data-view="team">
             <span class="feature-icon">⚽</span>
             <span data-i18n="teamTab">Chia team & bảng đấu</span>
             <small data-i18n="teamSub">Randomize fairly. Play together.</small>
@@ -95,6 +95,10 @@
           <h1 id="placeholderTitle">Mùa giải</h1>
           <p data-i18n="comingSoonText">Khu vực này sẽ được phát triển ở bước tiếp theo.</p>
         </div>
+      </section>
+
+      <section class="team-gate-view" id="teamGateView" hidden>
+        <div class="team-gate-card"><div class="gate-icon">🔒</div><p class="section-eyebrow">ADMIN ACCESS ONLY</p><h1>Vui lòng đăng nhập admin</h1><p>Chức năng chia team & bảng đấu chỉ dành cho quản trị viên.</p><a class="gate-login-button" href="./admin/">ĐĂNG NHẬP ADMIN</a><button class="back-link" type="button" data-view="home">← Về trang chủ</button></div>
       </section>
 
       <section class="rules-view" id="rulesView" hidden>
@@ -174,6 +178,10 @@
       <span data-i18n="footerTagline">Work Hard. Shoot Hard. Win Big.</span>
     </footer>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+  <script src="./js/supabase-config.js"></script>
+  <script src="./js/backend.js"></script>
   <script src="./js/i18n.js"></script>
   <script src="./js/main.js"></script>
 </body>
