@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truechip Football Championship — Random chia team</title>
+<style>
+:root{
+  --bg:#0b1016;--panel:#121a23;--panel2:#17212c;--line:#263442;--text:#edf3f8;--muted:#92a2b2;
+  --accent:#7ee0b8;--accent2:#47c99a;--danger:#ff7777;--shadow:0 16px 45px rgba(0,0,0,.24);
+  --s:#ff8585;--a:#ffc184;--play:#ffe28a;--tank:#e5f78a;--gift:#a7f28b;--gk:#92c9ff;
+}
+*{box-sizing:border-box}
+html,body{overflow:hidden}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#182b31 0%,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1240px;margin:auto;padding:32px 22px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:13px;background:linear-gradient(135deg,#a3f4cf,#cfdfd9);display:block;place-items:center;color:#092018;font-size:23px;font-weight:900;object-fit: contain;flex: 0 0 48px;box-shadow:0 8px 24px #45c99435}
+.brand h1{font-size:19px;margin:0;letter-spacing:.2px}.brand p{margin:1px 0 0;color:var(--muted);font-size:12px}
+.pill{border:1px solid #315246;color:#a9f0d2;background:#143027;padding:7px 11px;border-radius:999px;font-size:12px}
+.hero{margin:8px 0 25px}.eyebrow{color:var(--accent);text-transform:uppercase;font-size:11px;font-weight:800;letter-spacing:1.8px}.hero h2{font-size:clamp(27px,4vw,38px);line-height:1.12;margin:8px 0 9px;letter-spacing:-1px}.hero p{color:var(--muted);margin:0;max-width:720px}
+.layout{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(320px,.94fr);gap:18px;align-items:start}
+.panel{background:linear-gradient(180deg,#151f29,#111922);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.panel-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.panel-head h3{margin:0;font-size:16px}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+.panel-body{padding:18px 20px 20px}
+.tier{display:grid;grid-template-columns:116px 1fr;min-height:92px;border:1px solid #2b3946;border-radius:12px;overflow:hidden;margin-bottom:10px;background:#0e151d}
+.tier-label{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 8px;color:#17202a;font-weight:800;font-size:13px}
+.tier-main{padding:11px 13px;min-width:0}.tier-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.tier-title strong{font-size:13px}.count{font-size:11px;color:var(--muted);white-space:nowrap}
+textarea {
+  width: 100%;
+  min-height: 48px;
+  height: 48px;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 0;
+  display: block;
+}
+textarea::placeholder{color:#647586}
+.s .tier-label{background:var(--s)}.a .tier-label{background:var(--a)}.play .tier-label{background:var(--play)}.tank .tier-label{background:var(--tank)}.gift .tier-label{background:var(--gift)}.gk .tier-label{background:var(--gk)}
+.tip{font-size:11px;color:var(--muted);margin:8px 0 0}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}.stat{background:#0e151d;border:1px solid var(--line);padding:7px 10px;border-radius:9px;color:var(--muted);font-size:12px}.stat b{color:var(--text);margin-right:4px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.validation-errors{margin-top:14px;padding:12px 14px;border:1px solid #8d3b43;border-radius:11px;background:#351b22;color:#ffd7da;font-size:12px;line-height:1.6}
+.validation-errors strong{display:block;margin-bottom:4px;color:#ff9da4;font-size:13px}
+.validation-errors ul{margin:4px 0 0;padding-left:19px}
+.validation-errors li+li{margin-top:3px}
+button{border:0;border-radius:10px;padding:11px 15px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:.16s ease}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:var(--accent);color:#092018;box-shadow:0 6px 20px #54d8a42b}.primary:hover:not(:disabled){background:#a0f2ce;transform:translateY(-1px)}
+.secondary{background:#243341;color:#e3edf5;border:1px solid #35495b}.secondary:hover:not(:disabled){background:#2d4050}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}.ghost:hover{color:var(--text);border-color:#587083}
+.danger{color:#ffaaaa}
+.progress{margin-top:18px;background:#0c131a;border:1px solid var(--line);border-radius:13px;padding:14px}
+.progress-top{display:flex;justify-content:space-between;gap:12px;font-size:12px;margin-bottom:9px}.progress-top span:last-child{color:var(--accent)}
+.track{height:7px;background:#273541;border-radius:99px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#42bd91,#a0f0cb);transition:width .25s}
+.next{font-size:12px;color:var(--muted);margin-top:9px}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.result-head .sub{margin:3px 0 0}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.team{border:1px solid #30404d;background:#0e161e;border-radius:13px;overflow:hidden;min-width:0}
+.team-head{padding:12px 13px;background:#17232d;border-bottom:1px solid #2a3945;display:flex;align-items:center;justify-content:space-between}
+.team-head strong{font-size:14px}.power{font-size:10px;color:#a7e9cb;background:#17382d;border-radius:20px;padding:4px 7px}
+.team-body{padding:10px 12px;min-height:130px}
+.player{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #1f2b35;font-size:12px}
+.player:last-child{border-bottom:0}.player-name{overflow-wrap:anywhere}.tier-tag{font-size:9px;font-weight:800;border-radius:5px;padding:2px 5px;color:#17202a;white-space:nowrap}
+.reserve{color:#ffc68a;font-size:9px;border:1px solid #73552f;padding:2px 5px;border-radius:5px;margin-left:5px;white-space:nowrap}
+.empty{color:#657687;font-size:12px;text-align:center;padding:30px 8px}
+.team-foot{padding:8px 12px;border-top:1px solid #1e2b35;color:var(--muted);font-size:10px;display:flex;justify-content:space-between}
+.notice{margin-top:14px;padding:12px 13px;background:#13251f;border:1px solid #28503f;border-radius:11px;color:#b8e9d2;font-size:11px}
+.notice strong{color:#e0fff0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#e3fff1;color:#10271e;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;box-shadow:var(--shadow);transition:.2s;z-index:5}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;color:#627382;font-size:11px;margin-top:24px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.result-panel{min-height:420px}}
+@media(max-width:520px){.wrap{padding:20px 12px 40px}.tier{grid-template-columns:88px 1fr}.tier-label{font-size:11px}.panel-body{padding:14px}.panel-head{padding:15px}.teams{gap:8px}.team-body{padding:8px}.player{font-size:11px}.pill{display:none}}
+
+.app-topline{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:8px 0 22px}
+.app-topline h1{font-size:clamp(23px,3vw,30px);margin:5px 0 3px;letter-spacing:-.6px}
+.app-subtitle{color:var(--muted);font-size:13px;margin:0}
+body[data-theme="light"]{--bg:#eef2f5;--panel:#ffffff;--panel2:#f5f8fa;--line:#d6e0e7;--text:#17232d;--muted:#647584;--shadow:0 12px 32px rgba(22,45,62,.09);background:radial-gradient(ellipse at 15% 0%,#dcece8 0%,transparent 34%),var(--bg);color:var(--text)}
+body[data-theme="light"] .panel{background:linear-gradient(180deg,#fff,#f8fafb)}
+body[data-theme="light"] .tier,body[data-theme="light"] .stat,body[data-theme="light"] .progress{background:#f5f8fa}
+body[data-theme="light"] textarea{color:#17232d}
+body[data-theme="light"] .secondary{background:#e5edf2;color:#243746;border-color:#cbd8e0}
+body[data-theme="light"] .ghost{color:#526675;border-color:#d6e0e7}
+body[data-theme="light"] .team{background:#f7fafb;border-color:#d3dee5}
+body[data-theme="light"] .team-head{background:#eaf0f4;border-color:#d3dee5}
+body[data-theme="light"] .player{border-color:#e1e8ed}
+body[data-theme="light"] .team-foot{border-color:#e1e8ed}
+body[data-theme="light"] .notice{background:#edf8f2;border-color:#c9e8d7;color:#315b46}
+body[data-theme="light"] .notice strong{color:#1d4b35}
+@media(max-width:620px){.app-topline{align-items:flex-start;flex-direction:column}.app-topline .pill{display:inline-flex}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="app-topline">
+  <div>
+    <div class="eyebrow" data-i18n="toolEyebrow">MATCHDAY TOOLKIT</div>
+    <h1 data-i18n="toolTitle">Chia team & chia bảng đấu</h1>
+    <p class="app-subtitle" data-i18n="toolSubtitle">No Mercy. Just Victory.</p>
+  </div>
+  <div class="pill" id="teamModePill">4 TIER-BASED RANDOMIZER</div>
+</div>
+
+<div class="layout">
+<section class="panel">
+  <div class="panel-head"><div><h3 data-i18n="rosterTitle">01. Danh sách cầu thủ</h3><div class="sub" data-i18n="rosterSub">Mỗi dòng là một người. Có thể dán danh sách nhiều dòng.</div></div><span class="count" id="totalCount">0 người</span></div>
+  <div class="panel-body">
+    <div class="tier s"><div class="tier-label" data-i18n="tierLabelS">S TIER</div><div class="tier-main"><div class="tier-title"><strong data-i18n="tierS">S tier</strong><span class="count" id="count-s">0 người</span></div><textarea id="s" placeholder="Nhập tên cầu thủ...&#10;Ví dụ: Minh&#10;Huy" data-i18n-placeholder="playerPlaceholderExample"></textarea></div></div>
+    <div class="tier a"><div class="tier-label" data-i18n="tierLabelA">A TIER</div><div class="tier-main"><div class="tier-title"><strong data-i18n="tierA">A tier</strong><span class="count" id="count-a">0 người</span></div><textarea id="a" placeholder="Nhập tên cầu thủ..." data-i18n-placeholder="playerPlaceholder"></textarea></div></div>
+    <div class="tier play"><div class="tier-label" data-i18n="tierLabelPlay">BIẾT ĐÁ</div><div class="tier-main"><div class="tier-title"><strong data-i18n="tierPlay">Biết đá tier</strong><span class="count" id="count-play">0 người</span></div><textarea id="play" placeholder="Nhập tên cầu thủ..." data-i18n-placeholder="playerPlaceholder"></textarea></div></div>
+    <div class="tier tank"><div class="tier-label" data-i18n="tierLabelTank">TANKER</div><div class="tier-main"><div class="tier-title"><strong data-i18n="tierTank">Tanker tier</strong><span class="count" id="count-tank">0 người</span></div><textarea id="tank" placeholder="Nhập tên cầu thủ..." data-i18n-placeholder="playerPlaceholder"></textarea></div></div>
+    <div class="tier gift"><div class="tier-label" data-i18n="tierLabelGift">QUÀ TẶNG CS</div><div class="tier-main"><div class="tier-title"><strong data-i18n="tierGift">Quà tặng cs tier</strong><span class="count" id="count-gift">0 người</span></div><textarea id="gift" placeholder="Nhập tên cầu thủ..." data-i18n-placeholder="playerPlaceholder"></textarea></div></div>
+    <div class="tier gk"><div class="tier-label" data-i18n="tierLabelGk">THỦ MÔN</div><div class="tier-main"><div class="tier-title"><strong data-i18n="tierGk">Thủ môn</strong><span class="count" id="count-gk">0/4 người</span></div><textarea id="gk" placeholder="Cần đúng số thủ môn bằng số team — mỗi team 1 người" data-i18n-placeholder="gkPlaceholder"></textarea></div></div>
+    <p class="tip" data-i18n="rosterTip">Tên trùng vẫn được chấp nhận nếu là hai người khác nhau. Dòng trống sẽ tự động bỏ qua. Từ 35 người (tính cả thủ môn): tự động chuyển sang 5 team.</p>
+    <div class="stats"><div class="stat"><b id="fieldPlayers">0</b> <span data-i18n="fieldPlayersLabel">cầu thủ (không tính GK)</span></div><div class="stat"><b id="gkPlayers">0/4</b> <span data-i18n="goalkeepersLabel">thủ môn</span></div></div>
+    <div class="validation-errors" id="validationErrors" role="alert" aria-live="assertive" hidden></div>
+    <div class="actions"><button class="primary" id="startBtn" data-i18n="start">Bắt đầu chia</button><button class="secondary" id="demoBtn" data-i18n="demo">Điền dữ liệu mẫu</button><button class="ghost" id="clearBtn" data-i18n="clear">Xóa tất cả</button></div>
+  </div>
+</section>
+
+<section class="panel result-panel">
+  <div class="panel-head"><div><h3 data-i18n="progressTitle">02. Tiến trình chia</h3><div class="sub" data-i18n="progressSub">Mỗi lần bấm sẽ chia trọn một tier.</div></div><span class="pill" id="statusPill" data-i18n="notStarted">CHƯA BẮT ĐẦU</span></div>
+  <div class="panel-body">
+    <div class="progress">
+      <div class="progress-top"><span id="progressLabel" data-i18n="noRounds">Chưa có lượt chia</span><span id="progressPercent">0%</span></div>
+      <div class="track"><div class="fill" id="progressFill"></div></div>
+      <div class="next" id="nextText" data-i18n="enterPlayers">Nhập danh sách và nhấn “Bắt đầu chia”.</div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="nextBtn" disabled data-i18n="nextTier">Chia tier tiếp theo →</button>
+      <button class="secondary" id="undoBtn" disabled data-i18n="undo">↶ Hoàn tác</button>
+      <button class="ghost" id="resetBtn" disabled data-i18n="reset">Chia lại từ đầu</button>
+    </div>
+    <div class="notice"><strong data-i18n="balanceTitle">Nguyên tắc cân bằng:</strong> <span data-i18n="balanceText">Tier cao có trọng số lớn hơn. Hệ thống ưu tiên đội có tổng điểm thấp hơn. Từ 35 người sẽ dùng 5 team; dưới 35 người dùng 4 team. Số thủ môn phải khớp số team.</span></div>
+  </div>
+  <div class="panel-head"><div class="result-head"><div><h3 data-i18n="teamsTitle">03. Bảng đội hình</h3><div class="sub" data-i18n="teamsSub">Cầu thủ được gắn nhãn dự bị nếu thuộc phần dư.</div></div></div><button class="ghost" id="copyBtn" disabled data-i18n="copy">Copy kết quả</button></div>
+  <div class="panel-body"><div class="teams" id="teams">
+    <div class="team"><div class="team-head"><strong>TEAM 1</strong><span class="power">—</span></div><div class="empty" data-i18n="noPlayer">Chưa có cầu thủ</div></div>
+    <div class="team"><div class="team-head"><strong>TEAM 2</strong><span class="power">—</span></div><div class="empty" data-i18n="noPlayer">Chưa có cầu thủ</div></div>
+    <div class="team"><div class="team-head"><strong>TEAM 3</strong><span class="power">—</span></div><div class="empty" data-i18n="noPlayer">Chưa có cầu thủ</div></div>
+    <div class="team"><div class="team-head"><strong>TEAM 4</strong><span class="power">—</span></div><div class="empty" data-i18n="noPlayer">Chưa có cầu thủ</div></div>
+  </div></div>
+</section>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const TEAM_DRAFT_I18N = {
+ vi: {
+  toolEyebrow:"MATCHDAY TOOLKIT",toolTitle:"Chia team & chia bảng đấu",toolSubtitle:"No Mercy. Just Victory.",
+  rosterTitle:"01. Danh sách cầu thủ",rosterSub:"Mỗi dòng là một người. Có thể dán danh sách nhiều dòng.",
+  tierS:"S tier",tierA:"A tier",tierPlay:"Biết đá tier",tierTank:"Tanker tier",tierGift:"Quà tặng cs tier",tierGk:"Thủ môn",
+  tierLabelS:"S TIER",tierLabelA:"A TIER",tierLabelPlay:"BIẾT ĐÁ",tierLabelTank:"TANKER",tierLabelGift:"QUÀ TẶNG CS",tierLabelGk:"THỦ MÔN",
+  rosterTip:"Tên trùng vẫn được chấp nhận nếu là hai người khác nhau. Dòng trống sẽ tự động bỏ qua. Từ 35 người (tính cả thủ môn): tự động chuyển sang 5 team.",
+  fieldPlayersLabel:"cầu thủ (không tính GK)",goalkeepersLabel:"thủ môn",start:"Bắt đầu chia",demo:"Điền dữ liệu mẫu",clear:"Xóa tất cả",
+  progressTitle:"02. Tiến trình chia",progressSub:"Mỗi lần bấm sẽ chia trọn một tier.",notStarted:"CHƯA BẮT ĐẦU",noRounds:"Chưa có lượt chia",enterPlayers:"Nhập danh sách và nhấn “Bắt đầu chia”.",
+  nextTier:"Chia tier tiếp theo →",undo:"↶ Hoàn tác",reset:"Chia lại từ đầu",balanceTitle:"Nguyên tắc cân bằng:",
+  balanceText:"Tier cao có trọng số lớn hơn. Hệ thống ưu tiên đội có tổng điểm thấp hơn. Từ 35 người sẽ dùng 5 team; dưới 35 người dùng 4 team. Số thủ môn phải khớp số team.",
+  teamsTitle:"03. Bảng đội hình",teamsSub:"Cầu thủ được gắn nhãn dự bị nếu thuộc phần dư.",copy:"Copy kết quả",noPlayers:"Chưa có cầu thủ",
+  reservePending:"Dự bị sẽ được xác định sau khi hoàn tất tất cả các tier.",privacyFooter:"Truechip Football Championship · Chạy hoàn toàn trên trình duyệt · Dữ liệu không được gửi lên máy chủ",
+  playerPlaceholder:"Nhập tên cầu thủ...",playerPlaceholderExample:"Nhập tên cầu thủ...\nVí dụ: Minh\nHuy",gkPlaceholder:"Cần đúng số thủ môn bằng số team — mỗi team 1 người",
+  countPerson:"người",countPeople:"người",teams:"TEAMS · TIER-BASED RANDOMIZER",team:"Team",points:"điểm",goalkeeperShort:"GK",
+  started:"ĐANG CHIA",completed:"HOÀN TẤT",notStartedStatus:"CHƯA BẮT ĐẦU",
+  emptyRound:"Chưa chia tier nào",allDone:"Đã hoàn tất tất cả tier",roundProgress:"Đã chia {n}/{total} tier",
+  allAssigned:"Tất cả người chơi đã được phân vào {n} team.",nextRound:"Lượt tiếp theo: {tier}. Bấm nút để phân bổ toàn bộ tier này.",
+  validationGk:"Với {total} người, hệ thống cần {teams} team nên phải có đúng {teams} thủ môn (hiện có {count}).",
+  duplicate:"Tên bị trùng: {names}. Nếu là hai người khác nhau, hãy thêm ký hiệu để phân biệt.",
+  needOutfield:"Hãy nhập ít nhất một cầu thủ ngoài vị trí thủ môn.",created:"Đã khởi tạo lượt chia!",tierDone:"Đã chia xong {tier}.",
+  allDoneToast:"Đã chia xong {n} team!",clearBefore:"Hãy hoàn tất hoặc reset lượt chia trước khi sửa danh sách.",
+  resetDone:"Đã reset. Có thể chia lại!",demoDone:"Đã điền dữ liệu mẫu. Nhớ kiểm tra trước khi chia!",
+  reserve:"DỰ BỊ",noPlayer:"Chưa có cầu thủ",fieldCount:"{n} cầu thủ",teamCount:"{n} người",
+  reserveSummary:"Đã gắn nhãn dự bị cho phần dư (nếu có). Tổng {total} người trong {teams} team.",
+  reservePendingShort:"Dự bị sẽ được xác định sau khi hoàn tất tất cả các tier.",
+  copyDone:"Đã copy kết quả!",copyBlocked:"Trình duyệt không cho phép copy tự động.",
+  teamName:"TEAM {n}",emptyResult:"Chưa có cầu thủ",playerLabel:"{n} cầu thủ + {gk} GK"
+ },
+ en: {
+  toolEyebrow:"MATCHDAY TOOLKIT",toolTitle:"Team & Fixture Draft",toolSubtitle:"No Mercy. Just Victory.",
+  rosterTitle:"01. Player roster",rosterSub:"One player per line. You can paste a multi-line list.",
+  tierS:"S tier",tierA:"A tier",tierPlay:"Skilled tier",tierTank:"Tanker tier",tierGift:"Beginner tier",tierGk:"Goalkeepers",
+  tierLabelS:"S TIER",tierLabelA:"A TIER",tierLabelPlay:"SKILLED",tierLabelTank:"TANKER",tierLabelGift:"BEGINNER",tierLabelGk:"GOALKEEPERS",
+  rosterTip:"Duplicate names are allowed for different players. Empty lines are ignored. At 35 players or more (including goalkeepers), the system switches to 5 teams.",
+  fieldPlayersLabel:"outfield players (excluding GK)",goalkeepersLabel:"goalkeepers",start:"Start draft",demo:"Load sample data",clear:"Clear all",
+  progressTitle:"02. Draft progress",progressSub:"Each click assigns one complete tier.",notStarted:"NOT STARTED",noRounds:"No rounds yet",enterPlayers:"Enter the roster and click “Start draft”.",
+  nextTier:"Draft next tier →",undo:"↶ Undo",reset:"Restart draft",balanceTitle:"Balancing rules:",
+  balanceText:"Higher tiers carry more weight. The system prioritizes teams with lower total strength. 35 players or more uses 5 teams; fewer than 35 uses 4. The goalkeeper count must match the team count.",
+  teamsTitle:"03. Team lineup",teamsSub:"Surplus players are marked as substitutes.",copy:"Copy results",noPlayers:"No players yet",
+  reservePending:"Substitutes are assigned after all tiers are completed.",privacyFooter:"Truechip Football Championship · Runs entirely in your browser · Your data is not sent to a server",
+  playerPlaceholder:"Enter player name...",playerPlaceholderExample:"Enter player name...\nExample: Alex\nSam",gkPlaceholder:"Enter exactly one goalkeeper per team",
+  countPerson:"player",countPeople:"players",teams:"TEAMS · TIER-BASED RANDOMIZER",team:"Team",points:"pts",goalkeeperShort:"GK",
+  started:"DRAFTING",completed:"COMPLETED",notStartedStatus:"NOT STARTED",
+  emptyRound:"No tiers drafted yet",allDone:"All tiers completed",roundProgress:"{n}/{total} tiers drafted",
+  allAssigned:"All players have been assigned to {n} teams.",nextRound:"Next: {tier}. Click to assign this entire tier.",
+  validationGk:"For {total} participants, the system requires {teams} teams and exactly {teams} goalkeepers (currently {count}).",
+  duplicate:"Duplicate names: {names}. Add a distinguishing label if these are different players.",
+  needOutfield:"Enter at least one outfield player.",created:"Draft initialized!",tierDone:"{tier} tier completed.",
+  allDoneToast:"All {n} teams have been drafted!",clearBefore:"Finish or reset the current draft before editing the roster.",
+  resetDone:"Draft reset. You can start again!",demoDone:"Sample data loaded. Review it before drafting!",
+  reserve:"SUB",noPlayer:"No players yet",fieldCount:"{n} players",teamCount:"{n} players",
+  reserveSummary:"Surplus players marked as substitutes. {total} participants across {teams} teams.",
+  reservePendingShort:"Substitutes are assigned after all tiers are completed.",
+  copyDone:"Results copied!",copyBlocked:"Your browser does not allow automatic clipboard access.",
+  teamName:"TEAM {n}",emptyResult:"No players yet",playerLabel:"{n} players + {gk} GK"
+ }
+};
+let teamDraftLang = new URLSearchParams(location.search).get("lang") || "vi";
+let teamDraftTheme = "dark";
+function tdT(key, vars={}) {
+ const dict=TEAM_DRAFT_I18N[teamDraftLang]||TEAM_DRAFT_I18N.vi;
+ return (dict[key]||TEAM_DRAFT_I18N.vi[key]||key).replace(/\{(\w+)\}/g,(_,k)=>vars[k]??"");
+}
+function applyTeamDraftLanguage(lang) {
+ teamDraftLang=lang==="en"?"en":"vi";
+ document.documentElement.lang=teamDraftLang;
+ document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;el.textContent=tdT(key)});
+ document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{el.placeholder=tdT(el.dataset.i18nPlaceholder)});
+ updateCounts();
+ if(state) render();
+}
+function applyTeamDraftTheme(theme) {
+ teamDraftTheme=theme==="light"?"light":"dark";
+ document.body.dataset.theme=teamDraftTheme;
+}
+window.addEventListener("message",ev=>{
+ if(ev.data?.type==="site-language")applyTeamDraftLanguage(ev.data.lang);
+ if(ev.data?.type==="site-theme")applyTeamDraftTheme(ev.data.theme);
+});
+window.addEventListener("DOMContentLoaded",()=>applyTeamDraftLanguage(teamDraftLang));
+</script>
+<script>
+const tiers=[
+ {id:'s',name:'S tier',weight:5,color:'var(--s)'},
+ {id:'a',name:'A tier',weight:4,color:'var(--a)'},
+ {id:'play',name:'Biết đá',weight:3,color:'var(--play)'},
+ {id:'tank',name:'Tanker',weight:2,color:'var(--tank)'},
+ {id:'gift',name:'Quà tặng cs',weight:1,color:'var(--gift)'},
+ {id:'gk',name:'Thủ môn',weight:0,color:'var(--gk)'}
+];
+let state=null, history=[];
+const $=id=>document.getElementById(id);
+const parse=id=>$ (id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a};
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2100)}
+function getInputs(){return Object.fromEntries(tiers.map(t=>[t.id,parse(t.id)]))}
+function getTeamCount(d=getInputs()){
+ const total=tiers.reduce((sum,t)=>sum+d[t.id].length,0);
+ return total>=35?5:4;
+}
+function updateCounts(){
+ let d=getInputs(),n=0;
+
+ tiers.forEach(t=>{
+   let c=d[t.id].length;
+
+   // Cập nhật số lượng từng tier
+   if(t.id !== 'gk'){
+     $('count-'+t.id).textContent =
+       c+' '+tdT('countPeople');
+     n+=c;
+   }
+ });
+
+ const teamCount=getTeamCount(d), total=n+d.gk.length;
+
+ $('count-gk').textContent=`${d.gk.length}/${teamCount} ${tdT('countPeople')}`;
+ $('totalCount').textContent=total+' '+tdT(total===1?'countPerson':'countPeople');
+ $('fieldPlayers').textContent=n;
+ $('gkPlayers').textContent=d.gk.length+'/'+teamCount;
+ $('teamModePill').textContent=teamCount+' '+tdT('teams');
+}
+function autoResize(textarea) {
+  textarea.style.height = '48px';
+  textarea.style.height = textarea.scrollHeight + 'px';
+}
+
+tiers.forEach(t => {
+  const textarea = $(t.id);
+
+  textarea.addEventListener('input', () => {
+    autoResize(textarea);
+    updateCounts();
+    showValidationErrors([]);
+  });
+
+  // Điều chỉnh chiều cao khi load dữ liệu có sẵn
+  autoResize(textarea);
+});
+
+updateCounts();
+function validate(d){
+ const teamCount=getTeamCount(d);
+ const total=tiers.reduce((sum,t)=>sum+d[t.id].length,0);
+ let errors=[];
+ if(d.gk.length!==teamCount)errors.push(tdT('validationGk',{total,teams:teamCount,count:d.gk.length}));
+ let names=tiers.flatMap(t=>d[t.id].map(n=>n.toLocaleLowerCase('vi')));let seen=new Set();let dup=[];
+ names.forEach(n=>{if(seen.has(n)&&!dup.includes(n))dup.push(n);seen.add(n)});
+ if(dup.length)errors.push(tdT('duplicate',{names:dup.join(', ')}));
+ if(!tiers.slice(0,5).some(t=>d[t.id].length))errors.push(tdT('needOutfield'));
+ return errors;
+}
+function showValidationErrors(errors){
+ const box=$('validationErrors');
+ if(!errors.length){
+   box.hidden=true;
+   box.innerHTML='';
+   return;
+ }
+ box.innerHTML=`<strong>${teamDraftLang==='en'?'Please check the roster before drafting:':'Không thể chia team. Vui lòng kiểm tra lại danh sách:'}</strong><ul>${errors.map(e=>`<li>${escapeHtml(e)}</li>`).join('')}</ul>`;
+ box.hidden=false;
+ box.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function start(){
+ const d=getInputs(),errs=validate(d);
+ showValidationErrors(errs);
+ if(errs.length)return;
+ const teamCount=getTeamCount(d);
+ let uid=0; const pool=Object.fromEntries(tiers.map(t=>[t.id,d[t.id].map(name=>({uid:'p'+(++uid),id:t.id,name,label:t.name,weight:t.weight,color:t.color}))])); state={teamCount,teams:Array.from({length:teamCount},(_,i)=>({name:`Team ${i+1}`,players:[]})),pool,index:0,done:false,total:d};
+ history=[];render();$('nextBtn').disabled=false;$('undoBtn').disabled=true;$('resetBtn').disabled=false;$('copyBtn').disabled=false;$('statusPill').textContent=tdT('started');toast(tdT('created'));
+}
+function teamScore(team){return team.players.reduce((s,p)=>s+(p.id==='gk'?0:p.weight),0)}
+function assignTier(tier){
+ const players=shuffle(state.pool[tier.id]);const teamOrder=shuffle(Array.from({length:state.teamCount},(_,i)=>i));
+ // Goalkeepers are deliberately independent: one randomized keeper per team.
+ if(tier.id==='gk'){players.forEach((p,i)=>state.teams[teamOrder[i]].players.push({...p}));return}
+ // Greedy weighted balancing: each next player goes to the team with the lowest accumulated tier strength.
+ players.forEach(p=>{
+   let scores=state.teams.map((team,i)=>({i,score:teamScore(team),size:team.players.filter(x=>x.id!=='gk').length,rank:Math.random()}));
+   scores.sort((a,b)=>a.score-b.score||a.size-b.size||a.rank-b.rank);
+   state.teams[scores[0].i].players.push({...p});
+ });
+}
+function snapshot(){history.push(JSON.stringify(state))}
+function nextTier(){
+ if(!state||state.done)return;snapshot();
+ const t=tiers[state.index];assignTier(t);
+ state.index++;state.done=state.index>=tiers.length;
+ render();
+ if(state.done){$('nextBtn').disabled=true;$('statusPill').textContent=tdT('completed');toast(tdT('allDoneToast',{n:state.teamCount}))}
+ else toast(tdT('tierDone',{tier:tdT(({s:'tierS',a:'tierA',play:'tierPlay',tank:'tierTank',gift:'tierGift',gk:'tierGk'})[t.id])}));
+}
+function undo(){if(!history.length)return;state=JSON.parse(history.pop());render();$('nextBtn').disabled=state.done;$('statusPill').textContent=tdT('started')}
+function resetDraw(){if(!state)return;const d=state.total;const teamCount=getTeamCount(d);
+ let uid=0; const pool=Object.fromEntries(tiers.map(t=>[t.id,d[t.id].map(name=>({uid:'p'+(++uid),id:t.id,name,label:t.name,weight:t.weight,color:t.color}))])); state={teamCount,teams:Array.from({length:teamCount},(_,i)=>({name:`Team ${i+1}`,players:[]})),pool,index:0,done:false,total:d};history=[];render();$('nextBtn').disabled=false;$('undoBtn').disabled=true;$('statusPill').textContent=tdT('started');toast(tdT('resetDone'))}
+function getReserves(){
+ if(!state||!state.done)return new Set();
+ let all=state.teams.flatMap((team,ti)=>team.players.filter(p=>p.id!=='gk').map((p)=>({...p,ti})));
+ let base=Math.floor(all.length/state.teamCount),res=new Set();
+ state.teams.forEach((team,ti)=>{
+   let count=team.players.filter(p=>p.id!=='gk').length;
+   let excess=Math.max(0,count-base);
+   // Mark the lowest-tier members as reserves first.
+   let candidates=team.players.filter(p=>p.id!=='gk').slice().sort((a,b)=>a.weight-b.weight);
+   candidates.slice(0,excess).forEach(p=>res.add(p.uid));
+ });
+ return res;
+}
+function render(){
+ if(!state)return;
+ let completed=state.index,percent=Math.round(completed/tiers.length*100);
+ $('progressLabel').textContent=completed===0?tdT('emptyRound'):completed===tiers.length?tdT('allDone'):tdT('roundProgress',{n:completed,total:tiers.length});
+ $('progressPercent').textContent=percent+'%';$('progressFill').style.width=percent+'%';
+ $('nextText').textContent=state.done?tdT('allAssigned',{n:state.teamCount}):tdT('nextRound',{tier:tdT(({s:'tierS',a:'tierA',play:'tierPlay',tank:'tierTank',gift:'tierGift',gk:'tierGk'})[tiers[state.index].id])});
+ $('nextBtn').disabled=state.done;$('undoBtn').disabled=history.length===0;$('resetBtn').disabled=false;$('copyBtn').disabled=false;
+ let reserves=getReserves();
+ $('teams').style.gridTemplateColumns=state.teamCount===5?'repeat(2,minmax(0,1fr))':'';
+ $('teams').innerHTML=state.teams.map((team,ti)=>{
+  let players=team.players;let power=teamScore(team);
+  let body=players.length?players.map(p=>`<div class="player"><span class="player-name">${escapeHtml(p.name)}</span><span class="tier-tag" style="background:${p.color}">${escapeHtml(tdT(({s:'tierS',a:'tierA',play:'tierPlay',tank:'tierTank',gift:'tierGift',gk:'tierGk'})[p.id]))}</span></div>`).join(''):`<div class="empty">${tdT('noPlayer')}</div>`;
+  let outfield=players.filter(p=>p.id!=='gk').length;
+  return `<div class="team"><div class="team-head"><strong>${tdT('teamName',{n:ti+1})}</strong><span class="power">${power} ${tdT('points')}</span></div><div class="team-body">${body}</div><div class="team-foot"><span>${tdT('playerLabel',{n:outfield,gk:players.length-outfield})}</span><span>${tdT('teamCount',{n:players.length})}</span></div></div>`;
+ }).join('');
+ $('reserveInfo').textContent=state.done?tdT('reserveSummary',{total:state.teams.reduce((s,t)=>s+t.players.length,0),teams:state.teamCount}):tdT('reservePendingShort');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function copyResult(){
+ if(!state)return;let reserves=getReserves();let txt=state.teams.map((team,i)=>`${tdT('teamName',{n:i+1})}\n`+team.players.map(p=>`- ${p.name} (${tdT(({s:'tierS',a:'tierA',play:'tierPlay',tank:'tierTank',gift:'tierGift',gk:'tierGk'})[p.id])})`).join('\n')).join('\n\n');
+ navigator.clipboard?.writeText(txt).then(()=>toast(tdT('copyDone'))).catch(()=>toast(tdT('copyBlocked')));
+}
+$('startBtn').onclick=start;$('nextBtn').onclick=nextTier;$('undoBtn').onclick=undo;$('resetBtn').onclick=resetDraw;$('copyBtn').onclick=copyResult;
+$('clearBtn').onclick=()=>{showValidationErrors([]);if(state&&!state.done){toast(tdT('clearBefore'));return}tiers.forEach(t=>$(t.id).value='');state=null;history=[];updateCounts();$('teams').style.gridTemplateColumns='';
+ $('teams').innerHTML=Array.from({length:getTeamCount()},(_,idx)=>idx+1).map(i=>`<div class="team"><div class="team-head"><strong>${tdT('teamName',{n:i})}</strong><span class="power">—</span></div><div class="empty" data-i18n="noPlayer">Chưa có cầu thủ</div></div>`).join('');$('progressLabel').textContent=tdT('noRounds');$('progressPercent').textContent='0%';$('progressFill').style.width='0';$('nextText').textContent=tdT('enterPlayers');$('nextBtn').disabled=true;$('undoBtn').disabled=true;$('resetBtn').disabled=true;$('copyBtn').disabled=true;$('statusPill').textContent=tdT('notStartedStatus')};
+$('demoBtn').onclick=()=>{showValidationErrors([]);let demo={s:['Minh S','Huy S','Khoa S','Tú S','Nam S','Long S','An S'],a:['Bình A','Phúc A','Duy A','Thành A','Quân A','Đạt A','Lâm A','Vũ A'],play:['Hoàng','Sơn','Tài','Kiệt','Đức','Phong','Trí','Tâm','Hải'],tank:['Tèo','Tí','Tủn','Bo','Bin','Bắp'],gift:['Cu Tí','Mập','Ú','Còi'],gk:['GK Minh','GK Huy','GK Nam','GK Long','GK Khoa']};tiers.forEach(t=>$(t.id).value=demo[t.id].join('\n'));updateCounts();toast(tdT('demoDone'))};
+</script>
+
+
+
+<script>
+(function(){
+ const app=document.querySelector(".wrap");
+ let lastHeight=0;
+ const report=()=>{
+   if(!app)return;
+   const height=Math.ceil(app.getBoundingClientRect().height);
+   if(height===lastHeight)return;
+   lastHeight=height;
+   parent.postMessage({type:"team-height",height},"*");
+ };
+ window.addEventListener("load",report);
+ window.addEventListener("resize",report);
+ if("ResizeObserver" in window && app){
+   new ResizeObserver(report).observe(app);
+ }
+ requestAnimationFrame(()=>requestAnimationFrame(report));
+})();
+</script>
+</body>
+</html>

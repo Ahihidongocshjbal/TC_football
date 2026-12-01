@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101923">
+  <title>Truechip Football Championship</title>
+  <link rel="stylesheet" href="./css/main.css">
+</head>
+<body data-theme="dark">
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="./index.html" aria-label="Truechip Football Championship">
+        <img src="./images/homepage/truechip_logo.png" alt="" class="brand-logo" onerror="this.hidden=true">
+        <span class="brand-copy">
+          <strong>TRUECHIP FOOTBALL</strong>
+          <small>CHAMPIONSHIP</small>
+        </span>
+      </a>
+      <div class="header-actions">
+        <button class="admin-button" type="button" id="adminShortcut" data-i18n="adminLogin">Đăng nhập admin</button>
+        <button class="icon-button theme-button" id="themeButton" type="button" aria-label="Toggle theme">
+          <span id="themeIcon" aria-hidden="true">☀️</span>
+          <span class="control-label" id="themeLabel">Light</span>
+        </button>
+        <div class="language-wrap">
+          <button class="language-button" id="languageButton"
+            type="button"
+            aria-expanded="false"
+            aria-label="Select language"
+            aria-controls="languageMenu">
+            <img id="languageFlag"
+              src="./images/homepage/vietnam.png"
+              alt=""
+              class="language-flag"
+              loading="eager">
+            <span id="languageCode">VIE</span>
+            <span class="chevron"></span>
+          </button>
+        
+          <div class="language-menu" id="languageMenu" hidden>
+            <button type="button" class="language-option" data-lang="vi">
+              <img src="./images/homepage/vietnam.png" alt="" class="language-flag">
+              <span>VIE</span>
+              <small>Tiếng Việt</small>
+            </button>
+        
+            <button type="button" class="language-option" data-lang="en">
+              <img src="./images/homepage/uk.png" alt="" class="language-flag">
+              <span>ENG</span>
+              <small>English</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="home-view" id="homeView">
+        <section class="hero-banner" aria-label="Championship banner">
+          <img src="./images/homepage/banner.png" alt="Truechip Football Championship banner" class="banner-image" id="bannerImage" onerror="this.style.display='none'" >
+
+        </section>
+
+        <nav class="feature-nav" aria-label="Main sections">
+          <button class="feature-card" type="button" data-view="season">
+            <span class="feature-icon">🏆</span>
+            <span data-i18n="season">Mùa giải</span>
+            <small data-i18n="seasonSub">Thông tin mùa giải</small>
+          </button>
+          <button class="feature-card" type="button" data-view="rules">
+            <span class="feature-icon">📜</span>
+            <span data-i18n="rules">Luật thi đấu</span>
+            <small data-i18n="rulesSub">Thể lệ & quy định</small>
+          </button>
+          <button class="feature-card feature-primary" type="button" data-view="team">
+            <span class="feature-icon">⚽</span>
+            <span data-i18n="teamTab">Chia team & bảng đấu</span>
+            <small data-i18n="teamSub">Randomize fairly. Play together.</small>
+          </button>
+        </nav>
+
+        <section class="welcome-section">
+          <p class="section-eyebrow" data-i18n="welcomeEyebrow">WELCOME TO THE CHAMPIONSHIP</p>
+          <h2 data-i18n="welcomeTitle">Một mùa giải. Một mục tiêu. Một nhà vô địch.</h2>
+          <p data-i18n="welcomeText">Nơi tinh thần đồng đội, sự cạnh tranh và niềm đam mê bóng đá hội tụ.</p>
+        </section>
+      </section>
+
+      <section class="placeholder-view" id="placeholderView" hidden>
+        <button class="back-link" type="button" data-view="home">← <span data-i18n="backHome">Về trang chủ</span></button>
+        <div class="placeholder-card">
+          <span class="placeholder-icon" id="placeholderIcon">🏆</span>
+          <p class="section-eyebrow" data-i18n="comingSoonEyebrow">COMING SOON</p>
+          <h1 id="placeholderTitle">Mùa giải</h1>
+          <p data-i18n="comingSoonText">Khu vực này sẽ được phát triển ở bước tiếp theo.</p>
+        </div>
+      </section>
+
+      <section class="rules-view" id="rulesView" hidden>
+        <div class="rules-toolbar">
+          <button class="back-link" type="button" data-view="home">← <span data-i18n="backHome">Về trang chủ</span></button>
+          <span class="rules-status"><span class="live-dot"></span> OFFICIAL MATCH RULES</span>
+        </div>
+        <header class="rules-hero">
+          <p class="section-eyebrow">TRUECHIP FOOTBALL CHAMPIONSHIP</p>
+          <h1>Luật thi đấu</h1>
+          <p>Điều lệ và những quy định áp dụng trong các trận đấu của giải.</p>
+          <div class="rules-meta"><span>📋 03 chương</span><span>⏱️ 10 phút / trận</span><span>🤝 Fair-play</span></div>
+        </header>
+        <div class="rules-layout">
+          <aside class="rules-index">
+            <span class="rules-index-title">NỘI DUNG</span>
+            <a href="#rule-time">01 <span>Thời gian thi đấu</span></a>
+            <a href="#rule-start">02 <span>Bắt đầu & tiếp tục trận đấu</span></a>
+            <a href="#rule-keeper">03 <span>Quy định thủ môn</span></a>
+          </aside>
+          <article class="rules-content">
+            <section class="rule-card" id="rule-time">
+              <div class="rule-number">01</div><div class="rule-main">
+                <h2>Thời gian thi đấu</h2>
+                <ul>
+                  <li>Mỗi trận đấu gồm <strong>01 hiệp, thời lượng 10 phút</strong>.</li>
+                  <li>Nếu ngay trước khi trận đấu kết thúc, một đội được hưởng quả phạt đền hoặc quả đá phạt trực tiếp, thời gian phải được cộng thêm vừa đủ để thực hiện xong quả phạt đó.</li>
+                </ul>
+              </div>
+            </section>
+            <section class="rule-card" id="rule-start">
+              <div class="rule-number">02</div><div class="rule-main">
+                <h2>Bắt đầu & tiếp tục trận đấu</h2>
+                <h3>Quy định trước trận</h3>
+                <ul><li>Đội tập trung trễ <strong>từ 05 phút trở lên</strong> sẽ bị xử thua với tỷ số <strong>0–3</strong>.</li></ul>
+                <div class="rule-subcard"><h3>Thể thức chia bảng đá knock-out</h3>
+                  <ol><li>Hai đội tung đồng xu để xác định quyền ưu tiên.</li><li>Đội thắng quyền ưu tiên được chọn cầu môn mà đội mình sẽ tấn công.</li><li>Đội còn lại thực hiện quả giao bóng.</li></ol>
+                </div>
+                <div class="rule-subcard"><h3>Thể thức vòng tròn 2 lượt</h3>
+                  <ol><li>Đội chủ nhà chọn sân; đội khách thực hiện quả giao bóng.</li><li>Đội khách phải mặc áo pitch.</li><li>BTC xác định tư cách đội chủ nhà và đội khách.</li><li>Ở lượt gặp tiếp theo, hai đội hoán đổi tư cách chủ nhà và đội khách.</li></ol>
+                </div>
+                <h3>Quả giao bóng</h3>
+                <p>Thực hiện khi bắt đầu trận đấu và sau mỗi bàn thắng hợp lệ.</p>
+                <ul><li>Cầu thủ hai đội phải đứng trên phần sân của đội mình.</li><li>Đội không giao bóng phải đứng cách bóng ít nhất <strong>3 m</strong> cho đến khi bóng vào cuộc.</li><li>Bóng đặt tại điểm giao bóng trong vòng tròn trung tâm; BTC thổi còi cho phép bắt đầu.</li><li>Bóng vào cuộc khi được đá và di chuyển.</li><li>Người giao bóng không được chạm bóng lần thứ hai cho đến khi bóng được cầu thủ khác chạm hoặc đá.</li><li>Sau bàn thắng, đội vừa bị thủng lưới thực hiện quả giao bóng.</li><li>Bóng đi trực tiếp từ quả giao bóng vào cầu môn đối phương vẫn được công nhận là bàn thắng.</li></ul>
+                <div class="rule-callout"><strong>Lỗi khi giao bóng</strong><p>Nếu người giao bóng chạm bóng lần thứ hai trước khi cầu thủ khác chạm hoặc đá, đội đối phương được hưởng quả phạt gián tiếp tại vị trí phạm lỗi. Nếu có bất kỳ lỗi vi phạm nào trong quá trình giao bóng, quả giao bóng được thực hiện lại.</p></div>
+                <h3>Quả thả bóng chạm đất</h3>
+                <p>Khi trận đấu tạm dừng vì lý do không được quy định trong luật và bóng chưa vượt đường biên ngang hoặc biên dọc, trận đấu tiếp tục bằng quả thả bóng chạm đất.</p>
+                <p>Quả thả bóng được thực hiện lại nếu có cầu thủ chạm bóng trước khi bóng chạm đất, hoặc bóng đi ra ngoài đường giới hạn sân sau khi chạm đất nhưng trước khi có cầu thủ chạm bóng.</p>
+                <h3>Các trường hợp đặc biệt</h3>
+                <ul><li>Đội phòng ngự được hưởng quả phạt trong khu phạt đền của mình có thể đặt bóng tại bất kỳ điểm nào trong khu phạt đền.</li><li>Đội tấn công được hưởng quả phạt gián tiếp trong khu phạt đền đối phương: bóng đặt trên đường giới hạn khu phạt đền, tại điểm gần nơi phạm lỗi nhất.</li><li>Nếu thả bóng trong khu phạt đền, bóng được thả trên đường giới hạn khu phạt đền, tại vị trí gần nơi bóng dừng nhất.</li></ul>
+              </div>
+            </section>
+            <section class="rule-card" id="rule-keeper">
+              <div class="rule-number">03</div><div class="rule-main">
+                <h2>Quy định phát bóng của thủ môn</h2>
+                <div class="rule-subcard"><h3>Khi bóng chết</h3><ul><li>Khi bóng đi hết biên ngang, thủ môn phát bóng bằng <strong>tay</strong>, không dùng chân đá phát bóng.</li><li>Thủ môn không được giữ bóng quá <strong>10 giây</strong> trước khi phát bóng.</li><li>Không công nhận bàn thắng nếu bóng được phát trực tiếp vào cầu môn đối phương mà không chạm cầu thủ nào.</li></ul></div>
+                <div class="rule-subcard"><h3>Khi bóng sống</h3><ul><li>Thủ môn được phép phát bóng bằng tay hoặc chân.</li><li>Bàn thắng được công nhận nếu bóng bay vào cầu môn đối phương, kể cả khi không chạm cầu thủ nào.</li><li>Thủ môn không được giữ bóng quá <strong>10 giây</strong> trước khi phát bóng.</li></ul></div>
+                <div class="rule-callout"><strong>Đường chuyền về</strong><p>Thủ môn không được dùng tay bắt bóng từ đường chuyền trả về của đồng đội.</p></div>
+              </div>
+            </section>
+            <p class="rules-footnote">TRUECHIP FOOTBALL CHAMPIONSHIP <span>·</span> THI ĐẤU FAIR-PLAY</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="tool-view" id="toolView" hidden>
+        <div class="tool-toolbar">
+          <button class="back-link" type="button" data-view="home">← <span data-i18n="backHome">Về trang chủ</span></button>
+          <span class="tool-section-label"><span class="live-dot"></span><span data-i18n="toolActive">MATCHDAY TOOLKIT</span></span>
+        </div>
+        <iframe id="teamFrame" title="TeamDraft — Team and fixture randomizer" loading="lazy" scrolling="no"></iframe>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>© <span id="year"></span> Truechip Football Championship</span>
+      <span data-i18n="footerTagline">Work Hard. Shoot Hard. Win Big.</span>
+    </footer>
+  </div>
+  <script src="./js/i18n.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
