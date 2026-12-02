@@ -256,7 +256,7 @@
     const item = getMedia(bundle,"livestream").find(media => youtubeEmbed(media.media_url));
     if (!item) return "";
     const embed = youtubeEmbed(item.media_url);
-    return `<section class="season-panel"><header class="season-panel-head"><h2>${esc(t("livestream"))}</h2><span class="season-live-pill"><i></i>${esc(t("live"))}</span></header><div class="season-video-frame"><iframe src="${esc(embed)}" title="Truechip Football Championship livestream" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></section>`;
+    return `<section class="season-panel" data-morph-key="season-livestream"><header class="season-panel-head"><h2>${esc(t("livestream"))}</h2><span class="season-live-pill"><i></i>${esc(t("live"))}</span></header><div class="season-video-frame" data-morph-key="season-video-frame"><iframe data-morph-key="season-livestream-player" src="${esc(embed)}" title="Truechip Football Championship livestream" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></section>`;
   }
 
   function renderGallery(bundle) {
@@ -407,6 +407,91 @@
     } finally { loading = false; }
   }
 
+  function morphKey(node) {
+    return node?.nodeType === 1 ? node.getAttribute("data-morph-key") : null;
+  }
+
+  function canMorphNode(current, next) {
+    if (!current || !next || current.nodeType !== next.nodeType) return false;
+    if (current.nodeType !== 1) return true;
+    if (current.tagName !== next.tagName) return false;
+    const currentKey = morphKey(current);
+    const nextKey = morphKey(next);
+    return !(currentKey || nextKey) || currentKey === nextKey;
+  }
+
+  function morphNode(current, next) {
+    if (current.nodeType === 3 || current.nodeType === 8) {
+      if (current.nodeValue !== next.nodeValue) current.nodeValue = next.nodeValue;
+      return current;
+    }
+
+    // Update only attributes that actually changed. In particular, the iframe
+    // src attribute is untouched during ordinary data refreshes, so YouTube
+    // playback continues without returning to its thumbnail.
+    [...current.attributes].forEach(attribute => {
+      if (!next.hasAttribute(attribute.name)) current.removeAttribute(attribute.name);
+    });
+    [...next.attributes].forEach(attribute => {
+      if (current.getAttribute(attribute.name) !== attribute.value) {
+        current.setAttribute(attribute.name, attribute.value);
+      }
+    });
+
+    morphChildren(current, next);
+    return current;
+  }
+
+  function morphChildren(currentParent, nextParent) {
+    let cursor = currentParent.firstChild;
+
+    [...nextParent.childNodes].forEach(nextChild => {
+      if (canMorphNode(cursor, nextChild)) {
+        morphNode(cursor, nextChild);
+        cursor = cursor.nextSibling;
+        return;
+      }
+
+      // If a keyed node moved because another panel appeared/disappeared,
+      // reuse the existing DOM node instead of recreating it.
+      const key = morphKey(nextChild);
+      let keyedMatch = null;
+      if (key) {
+        for (let candidate = cursor; candidate; candidate = candidate.nextSibling) {
+          if (morphKey(candidate) === key && canMorphNode(candidate, nextChild)) {
+            keyedMatch = candidate;
+            break;
+          }
+        }
+      }
+
+      if (keyedMatch) {
+        if (keyedMatch !== cursor) currentParent.insertBefore(keyedMatch, cursor);
+        morphNode(keyedMatch, nextChild);
+        cursor = keyedMatch.nextSibling;
+        return;
+      }
+
+      const replacement = nextChild.cloneNode(true);
+      currentParent.insertBefore(replacement, cursor);
+      cursor = replacement.nextSibling;
+    });
+
+    while (cursor) {
+      const next = cursor.nextSibling;
+      currentParent.removeChild(cursor);
+      cursor = next;
+    }
+  }
+
+  function updateSeasonDetail(bundle) {
+    const container = $("seasonDetail");
+    if (!container) return;
+    const next = document.createElement("div");
+    next.innerHTML = renderSeason(bundle);
+    morphChildren(container, next);
+  }
+
   async function refreshSelected(silent=false) {
     if (!selectedId) return;
     const token = ++requestToken;
@@ -415,7 +500,7 @@
       const bundle = await window.TFC.getPublicSeasonBundle(selectedId);
       if (token !== requestToken || !root || root.hidden) return;
       selectedBundle = bundle;
-      $("seasonDetail").innerHTML = renderSeason(bundle);
+      updateSeasonDetail(bundle);
       renderSeasonList();
       startCountdown();
       if (!realtimeChannel) subscribeSelectedSeason();
@@ -467,7 +552,7 @@
     renderSeasonList();
     renderHomeSeasonButtons(homeSeasons);
     if (selectedBundle) {
-      $("seasonDetail").innerHTML = renderSeason(selectedBundle);
+      updateSeasonDetail(selectedBundle);
       startCountdown();
     }
   }
@@ -487,7 +572,7 @@
     if (!seasons.length) loadSeasons(true);
     else if (selectedBundle) {
       renderSeasonList();
-      $("seasonDetail").innerHTML = renderSeason(selectedBundle);
+      updateSeasonDetail(selectedBundle);
       startCountdown();
     } else loadSeasons(true);
     if (pollTimer) clearInterval(pollTimer);
