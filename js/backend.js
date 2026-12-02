@@ -120,6 +120,9 @@
       if (name.length < 2 || name.length > 60) {
         throw new Error("Tên cầu thủ phải từ 2 đến 60 ký tự.");
       }
+      if (!/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}\s.,'’\-_/()&+#]{1,59}$/u.test(name)) {
+        throw new Error("Tên có thể gồm chữ cái, số, dấu cách, dấu chấm, gạch nối và một số ký tự thông dụng.");
+      }
       if (!imageFile) throw new Error("Vui lòng chọn hình cầu thủ.");
       const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
       if (!allowedTypes.includes(imageFile.type)) {
@@ -184,6 +187,48 @@
       }
       return data;
     },
+    // Public Viewer APIs. RLS exposes the season directory plus completed/live
+    // season records; unlike the Admin bundle loader, these reads need no admin auth.
+    async listViewerSeasons() {
+      if (!client) throw new Error("Chưa kết nối database.");
+      const { data, error } = await client
+        .from("seasons")
+        .select("*")
+        .order("season_number", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    async getPublicSeasonBundle(seasonId) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!seasonId) throw new Error("Thiếu mùa giải cần tải.");
+      const requests = await Promise.all([
+        client.from("seasons").select("*").eq("id", seasonId).maybeSingle(),
+        client.from("season_teams").select("*").eq("season_id", seasonId).order("sort_order", { ascending: true }),
+        client.from("season_players").select("*").eq("season_id", seasonId).order("sort_order", { ascending: true }),
+        client.from("season_standings").select("*").eq("season_id", seasonId).order("rank_position", { ascending: true, nullsFirst: false }).order("sort_order", { ascending: true }),
+        client.from("season_matches").select("*").eq("season_id", seasonId).order("sort_order", { ascending: true }).order("match_number", { ascending: true, nullsFirst: false }),
+        client.from("season_awards").select("*").eq("season_id", seasonId).order("sort_order", { ascending: true }),
+        client.from("season_media").select("*").eq("season_id", seasonId).order("sort_order", { ascending: true }),
+        client.from("season_match_goals").select("*").eq("season_id", seasonId).order("created_at", { ascending: true })
+      ]);
+      const failed = requests.find(result => result.error);
+      if (failed) throw failed.error;
+      if (!requests[0].data) throw new Error("Mùa giải không tồn tại hoặc chưa được công khai.");
+      return {
+        season: requests[0].data,
+        teams: requests[1].data || [],
+        players: requests[2].data || [],
+        standings: requests[3].data || [],
+        matches: requests[4].data || [],
+        awards: requests[5].data || [],
+        media: requests[6].data || [],
+        goals: (requests[7].data || []).map(goal => ({
+          ...goal,
+          player_name: (requests[2].data || []).find(player => player.player_id === goal.player_id)?.player_name || "Cầu thủ",
+          player_photo_url: (requests[2].data || []).find(player => player.player_id === goal.player_id)?.photo_url || null
+        }))
+      };
+    },
     async listSeasons() {
       if (!client) throw new Error("Chưa kết nối database.");
       if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
@@ -193,6 +238,66 @@
         .order("season_number", { ascending: true });
       if (error) throw error;
       return data || [];
+    },
+    async deleteOngoingSeason(seasonId) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!seasonId) throw new Error("Thiếu mã mùa giải cần xóa.");
+
+      const { data: season, error: seasonError } = await client
+        .from("seasons")
+        .select("id, title, status")
+        .eq("id", seasonId)
+        .maybeSingle();
+      if (seasonError) throw seasonError;
+      if (!season) throw new Error("Không tìm thấy mùa giải.");
+      if (season.status !== "ongoing") {
+        throw new Error("Chỉ được xóa mùa giải đang diễn ra.");
+      }
+
+      const { data: mediaRows, error: mediaError } = await client
+        .from("season_media")
+        .select("media_url, thumbnail_url")
+        .eq("season_id", seasonId);
+      if (mediaError) throw mediaError;
+
+      const storageMarker = "/storage/v1/object/public/season-media/";
+      const storagePaths = [...new Set((mediaRows || [])
+        .flatMap(row => [row.media_url, row.thumbnail_url])
+        .map(value => {
+          if (!value) return null;
+          try {
+            const parsed = new URL(value);
+            const markerIndex = parsed.pathname.indexOf(storageMarker);
+            if (markerIndex < 0) return null;
+            return decodeURIComponent(parsed.pathname.slice(markerIndex + storageMarker.length));
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean))];
+
+      // The existing ON DELETE CASCADE constraints remove all season-owned
+      // teams, rosters, standings, matches, goal events, awards and media rows.
+      const { data: deleted, error: deleteError } = await client
+        .from("seasons")
+        .delete()
+        .eq("id", seasonId)
+        .eq("status", "ongoing")
+        .select("id")
+        .maybeSingle();
+      if (deleteError) throw deleteError;
+      if (!deleted) throw new Error("Mùa giải không còn ở trạng thái đang diễn ra; không thực hiện xóa.");
+
+      // Only season gallery assets are removed; shared player portraits remain.
+      if (storagePaths.length) {
+        const { error: storageError } = await client.storage
+          .from("season-media")
+          .remove(storagePaths);
+        if (storageError) console.warn("Đã xóa mùa giải khỏi database nhưng chưa dọn hết ảnh trên Storage:", storageError);
+      }
+
+      return true;
     },
     async getSeasonBundle(seasonId) {
       if (!client) throw new Error("Chưa kết nối database.");
@@ -256,6 +361,13 @@
       if (error) throw error;
       return data;
     },
+    async saveTeamDraft(payload) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const { data, error } = await client.rpc("admin_save_team_draft", { p_payload: payload });
+      if (error) throw error;
+      return data;
+    },
     async setNewSeasonStatus(seasonId, status) {
       if (!client) throw new Error("Chưa kết nối database.");
       if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
@@ -290,10 +402,13 @@
       const { error } = await client.rpc("admin_remove_match_goal", { p_goal_id: goalId });
       if (error) throw error;
     },
-    async completeSeasonMatch(matchId) {
+    async completeSeasonMatch(matchId, winnerTeamId = null) {
       if (!client) throw new Error("Chưa kết nối database.");
       if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
-      const { error } = await client.rpc("admin_complete_season_match", { p_match_id: matchId });
+      const { error } = await client.rpc("admin_complete_season_match", {
+        p_match_id: matchId,
+        p_winner_team_id: winnerTeamId
+      });
       if (error) throw error;
     },
     async finishOngoingSeason(seasonId, bestPlayerId, bestGoalkeeperId) {
@@ -301,8 +416,8 @@
       if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
       const { error } = await client.rpc("admin_finish_ongoing_season", {
         p_season_id: seasonId,
-        p_best_player_id: bestPlayerId,
-        p_best_goalkeeper_id: bestGoalkeeperId
+        p_best_player_id: bestPlayerId || null,
+        p_best_goalkeeper_id: bestGoalkeeperId || null
       });
       if (error) throw error;
     },

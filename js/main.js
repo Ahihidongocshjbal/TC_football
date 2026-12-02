@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const homeView=$("homeView"), placeholderView=$("placeholderView"), rulesView=$("rulesView"), toolView=$("toolView"), teamGateView=$("teamGateView");
+  const homeView=$("homeView"), placeholderView=$("placeholderView"), seasonView=$("seasonView"), rulesView=$("rulesView"), toolView=$("toolView"), teamGateView=$("teamGateView");
   const frame=$("teamFrame"), adminShortcut=$("adminShortcut"), adminLogout=$("adminLogout");
   let currentView="home";
   let currentUserIsAdmin=false;
@@ -47,8 +47,8 @@
   }
 
   function setTheme(theme){const value=theme==="light"?"light":"dark";document.body.dataset.theme=value;$("themeIcon").textContent=value==="dark"?"☀️":"🌙";$("themeLabel").textContent=value==="dark"?siteT("light"):siteT("dark");localStorage.setItem("tfc-theme",value);frame.contentWindow?.postMessage({type:"site-theme",theme:value},"*");}
-  function setLanguage(lang){applySiteLanguage(lang);localStorage.setItem("tfc-language",siteLang);$("languageFlag").src=siteLang==="vi"?"./images/homepage/vietnam.png":"./images/homepage/uk.png";$("languageCode").textContent=siteLang==="vi"?"VIE":"ENG";$("themeLabel").textContent=document.body.dataset.theme==="dark"?siteT("light"):siteT("dark");frame.contentWindow?.postMessage({type:"site-language",lang:siteLang},"*");updateAdminShortcut();}
-  function hideViews(){[homeView,placeholderView,rulesView,toolView,teamGateView].forEach(v=>{if(v)v.hidden=true;});}
+  function setLanguage(lang){applySiteLanguage(lang);localStorage.setItem("tfc-language",siteLang);$("languageFlag").src=siteLang==="vi"?"./images/homepage/vietnam.png":"./images/homepage/uk.png";$("languageCode").textContent=siteLang==="vi"?"VIE":"ENG";$("themeLabel").textContent=document.body.dataset.theme==="dark"?siteT("light"):siteT("dark");frame.contentWindow?.postMessage({type:"site-language",lang:siteLang},"*");window.TFCSeasonView?.setLanguage(siteLang);updateAdminShortcut();}
+  function hideViews(){[homeView,placeholderView,seasonView,rulesView,toolView,teamGateView].forEach(v=>{if(v)v.hidden=true;});window.TFCSeasonView?.hide();}
   async function showView(view){
     if(view==="team"){
       let admin=false;try{admin=await TFC.isAdmin();}catch(e){}
@@ -56,7 +56,7 @@
     }
     currentView=view;document.body.classList.toggle("is-home",view==="home");hideViews();updateAdminShortcut();
     if(view==="home")homeView.hidden=false;
-    if(view==="season"){placeholderView.hidden=false;$("placeholderIcon").textContent="🏆";$("placeholderTitle").textContent=siteT("seasonTitle");}
+    if(view==="season"){seasonView.hidden=false;window.TFCSeasonView?.show();}
     if(view==="rules"){rulesView.hidden=false;loadPublishedRules();}
     if(view==="team"){toolView.hidden=false;if(!frame.dataset.loaded){frame.src="./team-draft.html?lang="+siteLang;frame.dataset.loaded="true";}}
     if(view==="teamGate")teamGateView.hidden=false;

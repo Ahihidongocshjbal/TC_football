@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#101923">
   <title>Truechip Football Championship</title>
   <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/season-view.css">
 </head>
 <body data-theme="dark">
   <div class="site-shell">
@@ -90,13 +91,28 @@
         </section>
       </section>
 
-      <section class="placeholder-view" id="placeholderView" hidden>
-        <button class="back-link" type="button" data-view="home">← <span data-i18n="backHome">Về trang chủ</span></button>
-        <div class="placeholder-card">
-          <span class="placeholder-icon" id="placeholderIcon">🏆</span>
-          <p class="section-eyebrow" data-i18n="comingSoonEyebrow">COMING SOON</p>
-          <h1 id="placeholderTitle">Mùa giải</h1>
-          <p data-i18n="comingSoonText">Khu vực này sẽ được phát triển ở bước tiếp theo.</p>
+      <section class="season-view" id="seasonView" hidden>
+        <div class="season-toolbar">
+          <button class="back-link" type="button" data-view="home">← <span data-i18n="backHome">Về trang chủ</span></button>
+          <span class="season-toolbar-label"><span class="live-dot"></span><span data-season-i18n="championship">CHAMPIONSHIP</span></span>
+        </div>
+        <div class="season-browser">
+          <aside class="season-sidebar" aria-label="Danh sách mùa giải">
+            <div class="season-sidebar-head">
+              <span data-season-i18n="seasons">MÙA GIẢI</span>
+              <small id="seasonCount">—</small>
+            </div>
+            <div class="season-list" id="seasonList" aria-live="polite">
+              <div class="season-loading"><span class="season-spinner"></span><span data-season-i18n="loading">Đang tải mùa giải...</span></div>
+            </div>
+          </aside>
+          <div class="season-detail" id="seasonDetail" aria-live="polite">
+            <div class="season-empty-state">
+              <span class="season-empty-icon">🏆</span>
+              <h1 data-season-i18n="selectSeason">Chọn một mùa giải</h1>
+              <p data-season-i18n="selectSeasonHint">Thông tin chi tiết sẽ hiển thị tại đây.</p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -187,6 +203,7 @@
   <script src="./js/supabase-config.js"></script>
   <script src="./js/backend.js"></script>
   <script src="./js/i18n.js"></script>
+  <script src="./js/season-view.js"></script>
   <script src="./js/main.js"></script>
 </body>
 </html>

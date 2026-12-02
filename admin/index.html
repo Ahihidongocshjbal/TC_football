@@ -66,6 +66,7 @@
     <div class="season-existing-card">
       <div class="season-subheading"><strong>Các mùa giải trong database</strong><span class="muted tiny">Trạng thái hiện tại</span></div>
       <div id="seasonExistingList" class="season-existing-list"><p class="muted tiny">Đang tải danh sách mùa giải...</p></div>
+      <p class="form-message season-existing-message" id="seasonExistingMessage" role="status"></p>
     </div>
   </div>
 
@@ -128,12 +129,7 @@
           <div class="season-new-note" id="newSeasonNote" hidden>
             <strong id="newSeasonPreview">Mùa giải tiếp theo</strong>
             <span class="muted tiny">Hệ thống tự tạo số mùa tiếp theo khi nhấn lưu.</span>
-            <label class="season-field">Trạng thái ban đầu
-              <select id="seasonNewStatus">
-                <option value="upcoming">Sắp diễn ra</option>
-                <option value="ongoing">Đang diễn ra</option>
-              </select>
-            </label>
+            <span class="muted tiny">Trạng thái ban đầu: <strong>Đang diễn ra</strong></span>
           </div>
         </div>
       </section>
@@ -201,20 +197,37 @@
           <div class="season-section-heading"><div><h4>6. Kết quả giải đấu</h4><p class="muted tiny">Đội vô địch bắt buộc chọn nếu nhập kết quả. Các danh hiệu cá nhân có thể bỏ trống.</p></div></div>
           <label class="season-skip-option"><input type="checkbox" id="skipAwards" checked> Bỏ trống toàn bộ kết quả giải đấu</label>
           <div id="awardsEntry" hidden>
-            <div class="season-form-grid">
-              <label class="season-field">Đội vô địch <span class="required-mark">*</span>
+            <div class="season-form-grid awards-form-grid">
+              <label class="season-field">
+                <span class="season-field-label">Đội vô địch <span class="required-mark">*</span></span>
                 <select id="awardChampion"><option value="">Chọn đội vô địch</option></select>
               </label>
-              <label class="season-field">Vua phá lưới
-                <input id="awardTopScorer" type="text" placeholder="Ví dụ: Duy nén, Huy Buddha">
-              </label>
-              <label class="season-field">Cầu thủ xuất sắc nhất
-                <input id="awardBestPlayer" type="text" placeholder="Tên cầu thủ (có thể bỏ trống)">
-              </label>
-              <label class="season-field">Thủ môn xuất sắc nhất
-                <input id="awardBestGoalkeeper" type="text" placeholder="Tên thủ môn (có thể bỏ trống)">
-              </label>
+              <div class="season-field">
+                <span class="season-field-label">Vua phá lưới <span class="muted tiny">(có thể chọn nhiều người)</span></span>
+                <div class="award-player-picker" data-award-picker="top_scorer" data-award-multiple="true">
+                  <div class="award-player-selected" data-award-selected></div>
+                  <input class="award-player-search" type="search" data-award-search autocomplete="off" aria-label="Tìm cầu thủ vua phá lưới" placeholder="Tìm và chọn cầu thủ...">
+                  <div class="award-player-options" data-award-options role="listbox" hidden></div>
+                </div>
+              </div>
+              <div class="season-field">
+                <span class="season-field-label">Cầu thủ xuất sắc nhất <span class="muted tiny">(tối đa 1 người)</span></span>
+                <div class="award-player-picker" data-award-picker="best_player" data-award-multiple="false">
+                  <div class="award-player-selected" data-award-selected></div>
+                  <input class="award-player-search" type="search" data-award-search autocomplete="off" aria-label="Tìm cầu thủ xuất sắc nhất" placeholder="Tìm cầu thủ...">
+                  <div class="award-player-options" data-award-options role="listbox" hidden></div>
+                </div>
+              </div>
+              <div class="season-field">
+                <span class="season-field-label">Thủ môn xuất sắc nhất <span class="muted tiny">(tối đa 1 người)</span></span>
+                <div class="award-player-picker" data-award-picker="best_goalkeeper" data-award-multiple="false">
+                  <div class="award-player-selected" data-award-selected></div>
+                  <input class="award-player-search" type="search" data-award-search autocomplete="off" aria-label="Tìm thủ môn xuất sắc nhất" placeholder="Tìm thủ môn...">
+                  <div class="award-player-options" data-award-options role="listbox" hidden></div>
+                </div>
+              </div>
             </div>
+            <p id="awardLegacyWarning" class="field-hint is-error" hidden></p>
           </div>
         </section>
 
@@ -294,7 +307,7 @@
 
       <section class="season-section">
         <div class="season-section-heading">
-          <div><h4>4. Danh hiệu cá nhân</h4><p class="muted tiny">Chọn cầu thủ từ danh sách cầu thủ đã được xếp vào các đội của mùa giải này.</p></div>
+          <div><h4>4. Danh hiệu cá nhân</h4><p class="muted tiny">Có thể chọn hoặc bỏ trống Cầu thủ xuất sắc nhất và Thủ môn xuất sắc nhất. Vua phá lưới sẽ được tính tự động từ bàn thắng đã ghi nhận.</p></div>
         </div>
         <div class="season-form-grid">
           <label class="season-field">Cầu thủ xuất sắc nhất
@@ -309,7 +322,7 @@
       <section class="season-section live-finish-section">
         <div>
           <h4>5. Kết thúc giải đấu</h4>
-          <p class="muted tiny">Chỉ có thể kết thúc sau khi toàn bộ trận đấu đã được xác nhận hoàn tất. Vua phá lưới sẽ được tính tự động ở giai đoạn tiếp theo.</p>
+          <p class="muted tiny">Chỉ có thể kết thúc sau khi toàn bộ trận đấu đã hoàn tất. Hệ thống tự xác định đội vô địch theo điểm → hiệu số → bàn thắng ghi được, đồng thời tìm tất cả cầu thủ đồng vua phá lưới.</p>
         </div>
         <button type="button" class="admin-primary" id="finishLiveSeasonButton">Xác nhận giải đấu kết thúc</button>
         <p class="form-message" id="finishLiveSeasonMessage" role="status"></p>
