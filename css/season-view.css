@@ -172,3 +172,124 @@ body:not(.is-home) .season-view{padding-top:76px;min-height:65vh}
   .season-award-card-champion{min-height:195px}
   .season-award-avatar{width:68px;height:68px}
 }
+
+
+/* === Viewer readability and centered match columns === */
+.season-view .season-list-name{font-size:13px}
+.season-view .season-list-status{font-size:10px}
+.season-view .season-panel-head h2{font-size:15px}
+.season-view .season-panel-head>span{font-size:11px}
+.season-view .season-info-item small{font-size:11px}
+.season-view .season-info-item strong{font-size:14px}
+.season-view .season-map-link{font-size:12px}
+.season-view .season-team-card h3{font-size:15px}
+.season-view .season-team-card>header span{font-size:10px}
+.season-view .season-roster-player>span:not(.season-avatar){font-size:12px}
+.season-view .season-roster-player small{font-size:10px}
+.season-view .season-muted{font-size:12px}
+.season-view .season-table{font-size:12px}
+.season-view .season-table th{font-size:12px;padding:11px 9px}
+.season-view .season-table td{font-size:12px;padding:10px 9px}
+.season-view .season-results-table td:nth-child(3),
+.season-view .season-results-table td:nth-child(5){text-align:center}
+.season-view .season-results-table td:nth-child(3),
+.season-view .season-results-table td:nth-child(5){font-weight:850}
+.season-view .season-award-card>small{font-size:13px}
+.season-view .season-award-recipient strong{font-size:clamp(17px,1.9vw,22px)}
+.season-view .season-award-detail{font-size:12px}
+.season-view .season-live-team-name{font-size:clamp(14px,1.6vw,19px)}
+.season-view .season-live-side h3{font-size:12px}
+.season-view .season-live-goal-list li{font-size:12px}
+.season-view .season-live-roster-player{font-size:11px}
+.season-view .season-top-scorer strong,
+.season-view .season-top-scorer>b{font-size:12px}
+.season-view .season-gallery-item figcaption{font-size:12px}
+.season-view .season-gallery-original{font-size:10px}
+.season-view .season-countdown-panel>p{font-size:12px}
+.season-view .season-countdown small{font-size:10px}
+.season-view .season-state-card p{font-size:12px}
+.season-view .season-empty-state p,
+.season-view .season-loading-detail p,
+.season-view .season-no-data{font-size:12px}
+
+/* === Floating homepage shortcuts for active seasons === */
+.ongoing-season-float{
+  position:fixed;
+  z-index:9998;
+  right:max(22px,calc((100vw - 1240px)/2));
+  bottom:26px;
+  display:grid;
+  justify-items:end;
+  gap:10px;
+  width:min(230px,calc(100vw - 32px));
+  pointer-events:none;
+}
+.ongoing-season-float[hidden]{display:none!important}
+body:not(.is-home) .ongoing-season-float{display:none!important}
+.ongoing-season-button{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:3px;
+  width:100%;
+  min-height:68px;
+  padding:11px 42px 11px 15px;
+  border:1px solid rgba(112,255,190,.55);
+  border-radius:14px;
+  background:linear-gradient(135deg,#20a875 0%,#116d55 100%);
+  color:#f4fff9;
+  text-align:left;
+  box-shadow:0 10px 28px rgba(0,0,0,.34),0 0 0 1px rgba(45,205,139,.12);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  pointer-events:auto;
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+.ongoing-season-button:hover{
+  transform:translateY(-3px);
+  filter:brightness(1.08);
+  box-shadow:0 14px 34px rgba(0,0,0,.4),0 0 0 2px rgba(112,255,190,.18);
+}
+.ongoing-season-button:focus-visible{outline:3px solid #a4ffd1;outline-offset:3px}
+.ongoing-season-button-label{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:11px;
+  line-height:1.2;
+  font-weight:850;
+  letter-spacing:.35px;
+  text-transform:uppercase;
+  color:#caffdf;
+}
+.ongoing-season-button-label i{
+  width:7px;height:7px;flex:0 0 auto;border-radius:50%;
+  background:#9dffbf;box-shadow:0 0 0 4px rgba(157,255,191,.16);
+}
+.ongoing-season-button strong{
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  color:#fff;
+  font-size:16px;
+  line-height:1.25;
+  font-weight:950;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.ongoing-season-button-arrow{
+  position:absolute;
+  top:50%;right:14px;
+  transform:translateY(-50%);
+  color:#caffdf;
+  font-size:21px;
+  font-weight:800;
+}
+@media(max-width:680px){
+  .ongoing-season-float{right:14px;bottom:16px;width:min(190px,calc(100vw - 28px));gap:8px}
+  .ongoing-season-button{min-height:62px;padding:9px 36px 9px 12px;border-radius:12px}
+  .ongoing-season-button strong{font-size:14px}
+  .ongoing-season-button-label{font-size:10px}
+  .season-view .season-table{min-width:590px}
+}

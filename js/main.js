@@ -49,14 +49,15 @@
   function setTheme(theme){const value=theme==="light"?"light":"dark";document.body.dataset.theme=value;$("themeIcon").textContent=value==="dark"?"☀️":"🌙";$("themeLabel").textContent=value==="dark"?siteT("light"):siteT("dark");localStorage.setItem("tfc-theme",value);frame.contentWindow?.postMessage({type:"site-theme",theme:value},"*");}
   function setLanguage(lang){applySiteLanguage(lang);localStorage.setItem("tfc-language",siteLang);$("languageFlag").src=siteLang==="vi"?"./images/homepage/vietnam.png":"./images/homepage/uk.png";$("languageCode").textContent=siteLang==="vi"?"VIE":"ENG";$("themeLabel").textContent=document.body.dataset.theme==="dark"?siteT("light"):siteT("dark");frame.contentWindow?.postMessage({type:"site-language",lang:siteLang},"*");window.TFCSeasonView?.setLanguage(siteLang);updateAdminShortcut();}
   function hideViews(){[homeView,placeholderView,seasonView,rulesView,toolView,teamGateView].forEach(v=>{if(v)v.hidden=true;});window.TFCSeasonView?.hide();}
-  async function showView(view){
+  async function showView(view, seasonId=null){
     if(view==="team"){
       let admin=false;try{admin=await TFC.isAdmin();}catch(e){}
       if(!admin){view="teamGate";}
     }
     currentView=view;document.body.classList.toggle("is-home",view==="home");hideViews();updateAdminShortcut();
+    window.TFCSeasonView?.setHomeVisible(view==="home");
     if(view==="home")homeView.hidden=false;
-    if(view==="season"){seasonView.hidden=false;window.TFCSeasonView?.show();}
+    if(view==="season"){seasonView.hidden=false;if(seasonId)window.TFCSeasonView?.openSeason(seasonId);else window.TFCSeasonView?.show();}
     if(view==="rules"){rulesView.hidden=false;loadPublishedRules();}
     if(view==="team"){toolView.hidden=false;if(!frame.dataset.loaded){frame.src="./team-draft.html?lang="+siteLang;frame.dataset.loaded="true";}}
     if(view==="teamGate")teamGateView.hidden=false;
@@ -121,6 +122,11 @@
   document.querySelectorAll(".language-option").forEach(btn=>btn.addEventListener("click",()=>{setLanguage(btn.dataset.lang);$("languageMenu").hidden=true;$("languageButton").setAttribute("aria-expanded","false");}));
   document.addEventListener("click",ev=>{if(!ev.target.closest(".language-wrap")){$("languageMenu").hidden=true;$("languageButton").setAttribute("aria-expanded","false");}});
   document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
+  $("ongoingSeasonFloat")?.addEventListener("click",event=>{
+    const button=event.target.closest("[data-open-season]");
+    if(!button)return;
+    showView("season",button.dataset.openSeason);
+  });
   document.querySelector(".rules-index")?.addEventListener("click",event=>{
     const link=event.target.closest('a[href^="#rule-"]');
     if(!link)return;

@@ -1,6 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const root = $("seasonView");
+  const homeFloat = $("ongoingSeasonFloat");
   if (!root) return;
 
   let seasons = [];
@@ -12,6 +13,10 @@
   let realtimeChannel = null;
   let language = window.siteLang || "vi";
   let requestToken = 0;
+  let homePollTimer = null;
+  let homeLoading = false;
+  let homeVisible = false;
+  let homeSeasons = [];
 
   const TEXT = {
     vi: {
@@ -31,7 +36,8 @@
       matchWaiting: "Đang chờ trận đấu bắt đầu", allMatchesDone: "Các trận đấu đã hoàn tất. Đang chờ Ban tổ chức tổng kết mùa giải.",
       live: "LIVE", scheduled: "Sắp diễn ra", inProgress: "Đang thi đấu", finished: "Đã kết thúc", postponed: "Hoãn", cancelledMatch: "Đã hủy",
       goals: "bàn", downloadOriginal: "Mở / tải ảnh gốc", noGallery: "Chưa có hình ảnh mùa giải.", viewMap: "Google Maps",
-      noInfo: "Chưa có thông tin được cập nhật.", seasonProgress: "TIẾN ĐỘ MÙA GIẢI", refresh: "Dữ liệu tự cập nhật mỗi 10 giây"
+      noInfo: "Chưa có thông tin được cập nhật.", seasonProgress: "TIẾN ĐỘ MÙA GIẢI", refresh: "Dữ liệu tự cập nhật mỗi 10 giây",
+      homeSeasonSoon: "Sắp diễn ra", homeSeasonLive: "Đang diễn ra"
     },
     en: {
       championship: "TRUECHIP FOOTBALL CHAMPIONSHIP", seasons: "SEASONS", loading: "Loading seasons...",
@@ -50,7 +56,8 @@
       matchWaiting: "Waiting for the match to start", allMatchesDone: "All matches are complete. Waiting for the organizers to close the season.",
       live: "LIVE", scheduled: "Upcoming", inProgress: "In progress", finished: "Completed", postponed: "Postponed", cancelledMatch: "Cancelled",
       goals: "goals", downloadOriginal: "Open / download original", noGallery: "No season photos available.", viewMap: "Google Maps",
-      noInfo: "No information has been added yet.", seasonProgress: "SEASON PROGRESS", refresh: "Data refreshes automatically every 10 seconds"
+      noInfo: "No information has been added yet.", seasonProgress: "SEASON PROGRESS", refresh: "Data refreshes automatically every 10 seconds",
+      homeSeasonSoon: "Coming soon", homeSeasonLive: "Live now"
     }
   };
   const t = key => (TEXT[language] || TEXT.vi)[key] || key;
@@ -101,6 +108,59 @@
     } catch { return ""; }
   };
   const getMedia = (bundle, type) => bundle.media.filter(item => item.media_type === type);
+
+  function renderHomeSeasonButtons(rows) {
+    if (!homeFloat) return;
+    homeSeasons = Array.isArray(rows) ? rows : [];
+    const activeSeasons = homeSeasons
+      .filter(season => season.status === "ongoing")
+      .sort((a,b) => asNumber(a.season_number) - asNumber(b.season_number));
+
+    if (!homeVisible || !activeSeasons.length) {
+      homeFloat.hidden = true;
+      homeFloat.innerHTML = "";
+      return;
+    }
+
+    homeFloat.innerHTML = activeSeasons.map(season => {
+      const startDate = dateAtLocalStart(season.start_date);
+      const isUpcoming = !!startDate && startDate.getTime() > Date.now();
+      const label = isUpcoming ? t("homeSeasonSoon") : t("homeSeasonLive");
+      const seasonName = season.title || (language === "vi" ? `Mùa ${season.season_number}` : `Season ${season.season_number}`);
+      return `<button type="button" class="ongoing-season-button" data-open-season="${esc(season.id)}" aria-label="${esc(label)}: ${esc(seasonName)}">
+        <span class="ongoing-season-button-label"><i aria-hidden="true"></i>${esc(label)}</span>
+        <strong>${esc(seasonName)}</strong>
+        <span class="ongoing-season-button-arrow" aria-hidden="true">↗</span>
+      </button>`;
+    }).join("");
+    homeFloat.hidden = false;
+  }
+
+  async function refreshHomeSeasonButtons() {
+    if (!homeVisible || homeLoading || !window.TFC?.configured || !window.TFC?.listViewerSeasons) return;
+    homeLoading = true;
+    try {
+      const rows = await window.TFC.listViewerSeasons();
+      renderHomeSeasonButtons(rows);
+    } catch (error) {
+      console.warn("Could not refresh homepage ongoing-season buttons:", error);
+    } finally {
+      homeLoading = false;
+    }
+  }
+
+  function setHomeVisible(visible) {
+    homeVisible = !!visible;
+    if (!homeVisible) {
+      if (homePollTimer) clearInterval(homePollTimer);
+      homePollTimer = null;
+      if (homeFloat) homeFloat.hidden = true;
+      return;
+    }
+    refreshHomeSeasonButtons();
+    if (homePollTimer) clearInterval(homePollTimer);
+    homePollTimer = setInterval(refreshHomeSeasonButtons, 15000);
+  }
 
   function renderSeasonList() {
     const list = $("seasonList");
@@ -329,6 +389,7 @@
       const next = await window.TFC.listViewerSeasons();
       if (token !== requestToken) return;
       seasons = next;
+      renderHomeSeasonButtons(seasons);
       if (!seasons.some(item => item.id === selectedId)) {
         const preferred = [...seasons].reverse().find(item => item.status === "ongoing") || seasons[seasons.length-1] || null;
         selectedId = preferred?.id || null;
@@ -404,10 +465,20 @@
     language = lang === "en" ? "en" : "vi";
     root.querySelectorAll("[data-season-i18n]").forEach(el => { el.textContent = t(el.dataset.seasonI18n); });
     renderSeasonList();
+    renderHomeSeasonButtons(homeSeasons);
     if (selectedBundle) {
       $("seasonDetail").innerHTML = renderSeason(selectedBundle);
       startCountdown();
     }
+  }
+
+  function openSeason(seasonId) {
+    if (!seasonId) return;
+    selectedId = seasonId;
+    selectedBundle = null;
+    stopCountdown();
+    stopRealtime();
+    show();
   }
 
   function show() {
@@ -432,5 +503,5 @@
     stopRealtime();
   }
 
-  window.TFCSeasonView = { show, hide, setLanguage };
+  window.TFCSeasonView = { show, hide, setLanguage, openSeason, setHomeVisible };
 })();
