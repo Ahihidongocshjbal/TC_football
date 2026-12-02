@@ -695,3 +695,22 @@ body.admin-page {
   .markdown-source { min-height: 380px; font-size: 11px; }
   .markdown-preview { padding: 16px; }
 }
+
+
+/* Dashboard overview actions */
+.overview-item .admin-secondary {
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.admin-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .admin-panel-actions {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}

@@ -102,6 +102,210 @@
         }, { onConflict: "content_key" });
       if (error) throw error;
     },
+    async listPlayers() {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const { data, error } = await client
+        .from("players")
+        .select("id, display_name, photo_url, photo_path, created_at")
+        .order("display_name", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    async createPlayer(displayName, imageFile) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+
+      const name = String(displayName || "").replace(/\s+/g, " ").trim();
+      if (name.length < 2 || name.length > 60) {
+        throw new Error("Tên cầu thủ phải từ 2 đến 60 ký tự.");
+      }
+      if (!imageFile) throw new Error("Vui lòng chọn hình cầu thủ.");
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (!allowedTypes.includes(imageFile.type)) {
+        throw new Error("Chỉ chấp nhận JPG, PNG, WEBP hoặc GIF.");
+      }
+      if (imageFile.size <= 0 || imageFile.size > 10 * 1024 * 1024) {
+        throw new Error("Hình phải lớn hơn 0 byte và không vượt quá 10 MB.");
+      }
+
+      const normalize = value => String(value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[đĐ]/g, "d")
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const existing = await this.listPlayers();
+      if (existing.some(player => normalize(player.display_name) === normalize(name))) {
+        throw new Error(`Cầu thủ "${name}" đã tồn tại trong database.`);
+      }
+
+      const extensionByType = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/gif": "gif"
+      };
+      const safeName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "player";
+      const unique = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const path = `players/${unique}/${safeName}.${extensionByType[imageFile.type]}`;
+
+      const { error: uploadError } = await client.storage
+        .from("season-media")
+        .upload(path, imageFile, { upsert: false, contentType: imageFile.type });
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = client.storage.from("season-media").getPublicUrl(path);
+      const photoUrl = publicData?.publicUrl;
+      if (!photoUrl) {
+        await client.storage.from("season-media").remove([path]);
+        throw new Error("Không tạo được URL công khai cho hình cầu thủ.");
+      }
+
+      const { data, error } = await client
+        .from("players")
+        .insert({
+          display_name: name,
+          photo_url: photoUrl,
+          photo_path: path
+        })
+        .select("id, display_name, photo_url, photo_path, created_at")
+        .single();
+
+      if (error) {
+        await client.storage.from("season-media").remove([path]);
+        if (error.code === "23505") {
+          throw new Error(`Cầu thủ "${name}" đã tồn tại trong database (trùng tên).`);
+        }
+        throw error;
+      }
+      return data;
+    },
+    async listSeasons() {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const { data, error } = await client
+        .from("seasons")
+        .select("*")
+        .order("season_number", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    async getSeasonBundle(seasonId) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+
+      const requests = await Promise.all([
+        client.from("seasons").select("*").eq("id", seasonId).single(),
+        client.from("season_teams").select("*").eq("season_id", seasonId).order("sort_order"),
+        client.from("season_players").select("*").eq("season_id", seasonId).order("sort_order"),
+        client.from("season_standings").select("*").eq("season_id", seasonId).order("rank_position"),
+        client.from("season_matches").select("*").eq("season_id", seasonId).order("sort_order"),
+        client.from("season_awards").select("*").eq("season_id", seasonId).order("sort_order"),
+        client.from("season_media").select("*").eq("season_id", seasonId).order("sort_order"),
+        client.from("season_match_goals").select("*, players(display_name)").eq("season_id", seasonId).order("created_at")
+      ]);
+      const failed = requests.find(result => result.error);
+      if (failed) throw failed.error;
+      return {
+        season: requests[0].data,
+        teams: requests[1].data || [],
+        players: requests[2].data || [],
+        standings: requests[3].data || [],
+        matches: requests[4].data || [],
+        awards: requests[5].data || [],
+        media: requests[6].data || [],
+        goals: (requests[7].data || []).map(goal => ({
+          ...goal,
+          player_name: goal.players?.display_name || "Cầu thủ không xác định"
+        }))
+      };
+    },
+    async uploadSeasonAsset(file, folder) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (!file || !allowedTypes.includes(file.type)) {
+        throw new Error("File ảnh không hợp lệ. Chỉ nhận JPG, PNG, WEBP hoặc GIF.");
+      }
+      if (file.size <= 0 || file.size > 10 * 1024 * 1024) {
+        throw new Error("Mỗi hình phải lớn hơn 0 byte và không vượt quá 10 MB.");
+      }
+      const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" })[file.type];
+      const safeFolder = String(folder || "seasons").replace(/[^a-zA-Z0-9/_-]/g, "");
+      const unique = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const path = `${safeFolder}/${unique}.${extension}`;
+      const { error } = await client.storage.from("season-media")
+        .upload(path, file, { upsert: false, contentType: file.type });
+      if (error) throw error;
+      const { data } = client.storage.from("season-media").getPublicUrl(path);
+      return { path, url: data.publicUrl };
+    },
+    async removeSeasonAssets(paths) {
+      if (!client || !Array.isArray(paths) || !paths.length) return;
+      const { error } = await client.storage.from("season-media").remove(paths);
+      if (error) console.warn("Không xóa được ảnh tạm trên Storage:", error);
+    },
+    async saveSeason(payload) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const { data, error } = await client.rpc("admin_save_season", { p_payload: payload });
+      if (error) throw error;
+      return data;
+    },
+    async setNewSeasonStatus(seasonId, status) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const { error } = await client.rpc("admin_set_new_season_status", {
+        p_season_id: seasonId,
+        p_status: status
+      });
+      if (error) throw error;
+    },
+    async updateSeasonLivestream(seasonId, url) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const { error } = await client.rpc("admin_update_season_livestream", {
+        p_season_id: seasonId,
+        p_url: url || ""
+      });
+      if (error) throw error;
+    },
+    async addMatchGoal(matchId, teamId, playerId) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const { error } = await client.rpc("admin_add_match_goal", {
+        p_match_id: matchId,
+        p_team_id: teamId,
+        p_player_id: playerId
+      });
+      if (error) throw error;
+    },
+    async removeMatchGoal(goalId) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const { error } = await client.rpc("admin_remove_match_goal", { p_goal_id: goalId });
+      if (error) throw error;
+    },
+    async completeSeasonMatch(matchId) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const { error } = await client.rpc("admin_complete_season_match", { p_match_id: matchId });
+      if (error) throw error;
+    },
+    async finishOngoingSeason(seasonId, bestPlayerId, bestGoalkeeperId) {
+      if (!client) throw new Error("Chưa kết nối database.");
+      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      const { error } = await client.rpc("admin_finish_ongoing_season", {
+        p_season_id: seasonId,
+        p_best_player_id: bestPlayerId,
+        p_best_goalkeeper_id: bestGoalkeeperId
+      });
+      if (error) throw error;
+    },
     // Kept for compatibility with any older page code.
     async saveRules(html) {
       if (!client) throw new Error("Chưa kết nối database.");

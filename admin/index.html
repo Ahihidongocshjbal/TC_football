@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101923"><title>Admin | Truechip Football Championship</title><link rel="stylesheet" href="../css/main.css"><link rel="stylesheet" href="./admin.css"></head>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101923"><title>Admin | Truechip Football Championship</title><link rel="stylesheet" href="../css/main.css"><link rel="stylesheet" href="./admin.css"><link rel="stylesheet" href="./seasons.css"></head>
 <body data-theme="dark" class="admin-page"><main class="admin-shell">
 <header class="admin-top"><a class="brand" href="../index.html"><img src="../images/homepage/truechip_logo.png" class="brand-logo" alt=""><span class="brand-copy"><strong>TRUECHIP FOOTBALL</strong><small>ADMINISTRATION</small></span></a><a class="back-link" href="../index.html">← Về website</a></header>
 <section class="login-panel auth-loading" id="authLoading" aria-live="polite">
@@ -8,8 +8,8 @@
 <section class="login-panel" id="loginPanel" hidden><div class="admin-mark">⚙️</div><p class="section-eyebrow">RESTRICTED AREA</p><h1>Đăng nhập Admin</h1><p class="muted">Đăng nhập để quản lý nội dung website.</p>
 <form id="loginForm"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required placeholder="Nhập username"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu"><button class="admin-primary" type="submit" id="loginButton">Đăng nhập</button><p class="form-message" id="loginMessage" role="alert"></p></form><p class="muted tiny">Khu vực chỉ dành cho quản trị viên được cấp quyền.</p></section>
 <section class="dashboard" id="dashboard" hidden><div class="dashboard-heading"><div><p class="section-eyebrow">CONTROL CENTER</p><h1>Admin Dashboard</h1><p class="muted">Quản lý nội dung Truechip Football Championship.</p></div><button class="admin-logout" id="logoutButton">Đăng xuất</button></div>
-<nav class="admin-tabs"><button class="admin-tab active" data-panel="rulesPanel">📜 Luật thi đấu</button><button class="admin-tab" data-panel="overviewPanel">⚙️ Tổng quan</button></nav>
-<section class="admin-card" id="rulesPanel"><div class="card-heading"><div><h2>Chỉnh sửa luật thi đấu</h2><p class="muted">Sửa file Markdown gốc và xem trước giao diện website ngay bên cạnh. Nhấn lưu để cập nhật website.</p></div><span class="save-state" id="saveState">Chưa có thay đổi</span></div>
+<p class="admin-notice" id="dashboardNotice" role="status" hidden></p>
+<section class="admin-card" id="rulesPanel"><div class="card-heading"><div><h2>Chỉnh sửa luật thi đấu</h2><p class="muted">Sửa file Markdown gốc và xem trước giao diện website ngay bên cạnh. Nhấn lưu để cập nhật website.</p></div><div class="admin-panel-actions"><button type="button" class="admin-secondary" id="backToOverviewFromRules">← Tổng quan</button><span class="save-state" id="saveState">Chưa có thay đổi</span></div></div>
 <div class="markdown-toolbar">
   <div class="markdown-toolbar-copy">
     <strong>Markdown Editor</strong>
@@ -35,6 +35,294 @@
   <button class="admin-primary save-button" id="saveRulesButton">Lưu thay đổi</button>
 </div>
 <p class="form-message" id="saveMessage" role="status"></p></section>
-<section class="admin-card overview-card" id="overviewPanel" hidden><h2>Các chức năng quản trị</h2><div class="overview-item"><span>📜</span><div><b>Luật thi đấu</b><p class="muted">Đã có giao diện chỉnh sửa và lưu database.</p></div><span class="tag-next">Đã có sẵn</span></div><div class="overview-item"><span>⚽</span><div><b>Chia team & bảng đấu</b><p class="muted">Chỉ admin được mở từ website.</p></div><span class="tag-next">Đã có sẵn</span></div><div class="overview-item"><span>🏆</span><div><b>Mùa giải</b><p class="muted">Sẽ phát triển ở giai đoạn tiếp theo.</p></div><span class="tag-next">Chưa triển khai</span></div></section>
+<section class="admin-card seasons-card" id="seasonsPanel" hidden>
+  <div class="card-heading">
+    <div>
+      <h2>Quản lý mùa giải</h2>
+      <p class="muted">Nhập dữ liệu các mùa giải cũ, chuẩn bị mùa giải mới và quản lý danh mục cầu thủ.</p>
+    </div>
+    <div class="admin-panel-actions">
+      <span class="save-state" id="seasonDbState">Đang kết nối...</span>
+      <button type="button" class="admin-secondary" id="backToOverviewFromSeasons">← Tổng quan</button>
+    </div>
+  </div>
+
+  <div class="season-home" id="seasonHome">
+    <button type="button" class="season-action-card" id="openSeasonCreate">
+      <span class="season-action-icon">🏆</span>
+      <span><strong>Tạo mùa giải</strong><small>Nhập thông tin, đội bóng, bảng xếp hạng, kết quả và hình ảnh</small></span>
+      <b>→</b>
+    </button>
+    <button type="button" class="season-action-card" id="openSeasonLiveUpdate">
+      <span class="season-action-icon">📡</span>
+      <span><strong>Cập nhật mùa giải đang diễn ra</strong><small>Cập nhật livestream, tỷ số và người ghi bàn theo thứ tự trận đấu</small></span>
+      <b>→</b>
+    </button>
+    <button type="button" class="season-action-card" id="openPlayerCreate">
+      <span class="season-action-icon">⚽</span>
+      <span><strong>Thêm cầu thủ</strong><small>Lưu tên và hình cầu thủ vào danh mục dùng chung</small></span>
+      <b>→</b>
+    </button>
+    <div class="season-existing-card">
+      <div class="season-subheading"><strong>Các mùa giải trong database</strong><span class="muted tiny">Trạng thái hiện tại</span></div>
+      <div id="seasonExistingList" class="season-existing-list"><p class="muted tiny">Đang tải danh sách mùa giải...</p></div>
+    </div>
+  </div>
+
+  <section class="season-tool" id="playerTool" hidden>
+    <div class="season-subhead">
+      <button type="button" class="admin-secondary" data-back-season-home>← Quay lại</button>
+      <div><p class="section-eyebrow">PLAYER DATABASE</p><h3>Thêm cầu thủ</h3></div>
+    </div>
+    <form id="playerForm" class="season-form" novalidate>
+      <div class="season-section">
+        <div class="season-section-heading"><div><h4>Thông tin cầu thủ</h4><p class="muted tiny">Tên và ảnh sẽ được lưu dùng chung cho tất cả các mùa giải.</p></div></div>
+        <div class="season-form-grid player-form-grid">
+          <label class="season-field season-field-wide">Tên cầu thủ
+            <input id="playerName" type="text" maxlength="60" autocomplete="off" placeholder="Ví dụ: Nguyễn Văn A" required>
+            <small id="playerDuplicateMessage" class="field-hint">Tên từ 2–60 ký tự. Hệ thống sẽ kiểm tra trùng tên.</small>
+          </label>
+          <label class="season-field season-field-wide">Hình cầu thủ
+            <input id="playerPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required>
+            <small class="field-hint">JPG, PNG, WEBP hoặc GIF · tối đa 10 MB.</small>
+          </label>
+          <div class="player-photo-preview-wrap" id="playerPhotoPreviewWrap" hidden>
+            <img id="playerPhotoPreview" alt="Xem trước hình cầu thủ">
+            <span class="muted tiny">Ảnh xem trước</span>
+          </div>
+        </div>
+        <div class="season-form-actions">
+          <button type="submit" class="admin-primary" id="savePlayerButton">Lưu cầu thủ</button>
+          <p class="form-message" id="playerMessage" role="status"></p>
+        </div>
+      </div>
+    </form>
+    <div class="season-section player-catalog-section">
+      <div class="season-section-heading">
+        <div><h4>Danh mục cầu thủ</h4><p class="muted tiny">Danh sách cầu thủ hiện có trong database.</p></div>
+        <input id="playerSearch" class="season-search" type="search" placeholder="Tìm cầu thủ...">
+      </div>
+      <div id="playerCatalog" class="player-catalog"><p class="muted tiny">Đang tải...</p></div>
+    </div>
+  </section>
+
+  <section class="season-tool" id="seasonCreateTool" hidden>
+    <div class="season-subhead">
+      <button type="button" class="admin-secondary" data-back-season-home>← Quay lại</button>
+      <div><p class="section-eyebrow">SEASON MANAGEMENT</p><h3>Tạo / cập nhật mùa giải</h3></div>
+    </div>
+
+    <form id="seasonForm" class="season-form" novalidate>
+      <section class="season-section">
+        <div class="season-section-heading"><div><h4>1. Loại mùa giải</h4><p class="muted tiny">Chọn mùa giải đã diễn ra để nhập dữ liệu lịch sử, hoặc tạo mùa giải mới.</p></div></div>
+        <div class="season-form-grid">
+          <label class="season-field">Loại dữ liệu
+            <select id="seasonMode">
+              <option value="past">Mùa giải đã qua</option>
+              <option value="new">Mùa giải mới</option>
+            </select>
+          </label>
+          <label class="season-field" id="pastSeasonPicker">Chọn mùa giải
+            <select id="pastSeasonSelect" required><option value="">Đang tải mùa giải...</option></select>
+          </label>
+          <div class="season-new-note" id="newSeasonNote" hidden>
+            <strong id="newSeasonPreview">Mùa giải tiếp theo</strong>
+            <span class="muted tiny">Hệ thống tự tạo số mùa tiếp theo khi nhấn lưu.</span>
+            <label class="season-field">Trạng thái ban đầu
+              <select id="seasonNewStatus">
+                <option value="upcoming">Sắp diễn ra</option>
+                <option value="ongoing">Đang diễn ra</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="season-section">
+        <div class="season-section-heading"><div><h4>2. Thông tin giải đấu</h4><p class="muted tiny">Thông tin chưa có có thể để trống, không cần bịa dữ liệu.</p></div></div>
+        <div class="season-form-grid">
+          <label class="season-field">Số đội
+            <input id="seasonTeamCount" type="number" min="1" max="100" step="1" placeholder="Ví dụ: 4">
+          </label>
+          <label class="season-field">Thể thức
+            <select id="seasonFormat">
+              <option value="">-- Chọn thể thức --</option>
+              <option value="Chia bảng đá knock-out">Chia bảng đá knock-out</option>
+              <option value="Vòng tròn 2 lượt">Vòng tròn 2 lượt</option>
+            </select>
+          </label>
+          <label class="season-field">Số trận
+            <input id="seasonMatchCount" type="number" min="0" max="1000" step="1" placeholder="Ví dụ: 12">
+          </label>
+          <label class="season-field">Ngày bắt đầu
+            <input id="seasonStartDate" type="date">
+          </label>
+          <label class="season-field">Ngày kết thúc
+            <input id="seasonEndDate" type="date">
+          </label>
+          <label class="season-field">Địa điểm
+            <input id="seasonVenue" type="text" maxlength="180" placeholder="Tên sân / địa điểm">
+          </label>
+          <label class="season-field season-field-wide">Địa chỉ địa điểm (nếu có)
+            <input id="seasonVenueAddress" type="text" maxlength="250" placeholder="Địa chỉ sân">
+          </label>
+          <label class="season-field season-field-wide">Link Google Maps
+            <input id="seasonMapUrl" type="url" placeholder="https://maps.google.com/...">
+          </label>
+        </div>
+      </section>
+
+      <div id="pastSeasonFields">
+        <section class="season-section">
+          <div class="season-section-heading">
+            <div><h4>3. Danh sách các đội</h4><p class="muted tiny">Tạo từng đội, sau đó chọn cầu thủ từ danh mục database. Tên và ảnh lấy nguyên bản từ hồ sơ cầu thủ.</p></div>
+            <button type="button" class="admin-secondary" id="addTeamButton">＋ Thêm đội</button>
+          </div>
+          <div id="seasonTeamsEditor" class="season-teams-editor"></div>
+          <p class="field-hint">Mỗi cầu thủ chỉ được nằm trong một đội của cùng mùa giải. Nếu thiếu cầu thủ, quay lại mục “Thêm cầu thủ” để tạo hồ sơ trước.</p>
+        </section>
+
+        <section class="season-section">
+          <div class="season-section-heading"><div><h4>4. Bảng xếp hạng</h4><p class="muted tiny">Nhập theo bảng mẫu 8 cột. Có thể bỏ trống nếu không còn nhớ.</p></div></div>
+          <label class="season-skip-option"><input type="checkbox" id="skipStandings" checked> Bỏ trống bảng xếp hạng</label>
+          <div id="standingsEntry" hidden></div>
+        </section>
+
+        <section class="season-section">
+          <div class="season-section-heading">
+            <div><h4>5. Kết quả trận đấu</h4><p class="muted tiny">Nhập lượt đi / lượt về, đội nhà, tỷ số và đội khách. Có thể bỏ trống.</p></div>
+            <button type="button" class="admin-secondary" id="addMatchButton">＋ Thêm trận</button>
+          </div>
+          <label class="season-skip-option"><input type="checkbox" id="skipMatches" checked> Bỏ trống kết quả trận đấu</label>
+          <div id="matchesEntry" hidden></div>
+        </section>
+
+        <section class="season-section">
+          <div class="season-section-heading"><div><h4>6. Kết quả giải đấu</h4><p class="muted tiny">Đội vô địch bắt buộc chọn nếu nhập kết quả. Các danh hiệu cá nhân có thể bỏ trống.</p></div></div>
+          <label class="season-skip-option"><input type="checkbox" id="skipAwards" checked> Bỏ trống toàn bộ kết quả giải đấu</label>
+          <div id="awardsEntry" hidden>
+            <div class="season-form-grid">
+              <label class="season-field">Đội vô địch <span class="required-mark">*</span>
+                <select id="awardChampion"><option value="">Chọn đội vô địch</option></select>
+              </label>
+              <label class="season-field">Vua phá lưới
+                <input id="awardTopScorer" type="text" placeholder="Ví dụ: Duy nén, Huy Buddha">
+              </label>
+              <label class="season-field">Cầu thủ xuất sắc nhất
+                <input id="awardBestPlayer" type="text" placeholder="Tên cầu thủ (có thể bỏ trống)">
+              </label>
+              <label class="season-field">Thủ môn xuất sắc nhất
+                <input id="awardBestGoalkeeper" type="text" placeholder="Tên thủ môn (có thể bỏ trống)">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="season-section" id="seasonGallerySection">
+          <div class="season-section-heading"><div><h4>7. Hình ảnh mùa giải <span class="required-mark">*</span></h4><p class="muted tiny">Mùa giải đã qua bắt buộc có ít nhất một hình ảnh.</p></div></div>
+          <label class="season-field">Chọn hình ảnh
+            <input id="seasonGalleryFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+            <small class="field-hint">Mỗi hình tối đa 10 MB. Có thể chọn nhiều hình cùng lúc.</small>
+          </label>
+          <div id="seasonGalleryPreview" class="season-gallery-preview"></div>
+        </section>
+      </div>
+
+      <section class="season-section">
+        <div class="season-section-heading"><div><h4 id="livestreamHeading">8. Video livestream</h4><p class="muted tiny">Có thể nhập link livestream ngay hoặc để trống và bổ sung sau.</p></div></div>
+        <label class="season-field">Link video livestream
+          <input id="seasonLivestreamUrl" type="url" placeholder="https://www.youtube.com/...">
+        </label>
+      </section>
+
+      <div class="season-form-actions season-save-actions">
+        <button type="submit" class="admin-primary" id="saveSeasonButton">Lưu mùa giải</button>
+        <p class="form-message" id="seasonMessage" role="status"></p>
+      </div>
+    </form>
+  </section>
+  <section class="season-tool live-season-tool" id="seasonLiveUpdateTool" hidden>
+    <div class="season-subhead">
+      <button type="button" class="admin-secondary" data-back-season-home>← Quay lại</button>
+      <div><p class="section-eyebrow">LIVE MATCH CONTROL</p><h3>Cập nhật mùa giải đang diễn ra</h3></div>
+    </div>
+
+    <section class="season-section">
+      <div class="season-section-heading">
+        <div><h4>1. Chọn mùa giải</h4><p class="muted tiny">Chỉ hiển thị mùa giải đang có trạng thái “Đang diễn ra”.</p></div>
+      </div>
+      <div id="liveSeasonNoOngoing" class="live-empty-state" hidden>
+        <strong>Hiện không có mùa giải nào đang diễn ra.</strong>
+        <p class="muted tiny">Hãy tạo mùa giải mới và chọn trạng thái “Đang diễn ra” trước.</p>
+      </div>
+      <div id="liveSeasonPicker" class="season-form-grid">
+        <label class="season-field season-field-wide">Mùa giải
+          <select id="liveSeasonSelect"><option value="">Đang tải...</option></select>
+        </label>
+        <div class="season-form-actions">
+          <button type="button" class="admin-primary" id="loadLiveSeasonButton">Tiếp tục →</button>
+          <p class="form-message" id="liveSeasonGateMessage" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <div id="liveSeasonWorkspace" hidden>
+      <div class="live-season-banner">
+        <div><span class="section-eyebrow">NOW PLAYING</span><h4 id="liveSeasonTitle">Mùa giải</h4></div>
+        <span class="season-status season-status-ongoing">Đang diễn ra</span>
+      </div>
+
+      <section class="season-section">
+        <div class="season-section-heading">
+          <div><h4>2. Livestream</h4><p class="muted tiny">Lưu link mới để Viewer tải được link mới nhất khi reload. Để trống rồi lưu nếu muốn gỡ link.</p></div>
+        </div>
+        <div class="live-stream-editor">
+          <input id="liveLivestreamUrl" type="url" placeholder="https://www.youtube.com/watch?v=...">
+          <button type="button" class="admin-primary" id="saveLiveLivestreamButton">Lưu link</button>
+        </div>
+        <p class="form-message" id="liveLivestreamMessage" role="status"></p>
+      </section>
+
+      <section class="season-section">
+        <div class="season-section-heading">
+          <div><h4>3. Kết quả các trận đấu</h4><p class="muted tiny">Chỉ trận đầu tiên chưa kết thúc được mở. Kết thúc trận hiện tại mới mở trận tiếp theo.</p></div>
+          <span class="save-state" id="liveMatchProgress">0 / 0 trận</span>
+        </div>
+        <div id="liveMatchesList" class="live-matches-list"></div>
+        <p class="form-message" id="liveMatchMessage" role="status"></p>
+      </section>
+
+      <section class="season-section">
+        <div class="season-section-heading">
+          <div><h4>4. Danh hiệu cá nhân</h4><p class="muted tiny">Chọn cầu thủ từ danh sách cầu thủ đã được xếp vào các đội của mùa giải này.</p></div>
+        </div>
+        <div class="season-form-grid">
+          <label class="season-field">Cầu thủ xuất sắc nhất
+            <select id="liveBestPlayer"><option value="">-- Chọn cầu thủ --</option></select>
+          </label>
+          <label class="season-field">Thủ môn xuất sắc nhất
+            <select id="liveBestGoalkeeper"><option value="">-- Chọn thủ môn --</option></select>
+          </label>
+        </div>
+      </section>
+
+      <section class="season-section live-finish-section">
+        <div>
+          <h4>5. Kết thúc giải đấu</h4>
+          <p class="muted tiny">Chỉ có thể kết thúc sau khi toàn bộ trận đấu đã được xác nhận hoàn tất. Vua phá lưới sẽ được tính tự động ở giai đoạn tiếp theo.</p>
+        </div>
+        <button type="button" class="admin-primary" id="finishLiveSeasonButton">Xác nhận giải đấu kết thúc</button>
+        <p class="form-message" id="finishLiveSeasonMessage" role="status"></p>
+      </section>
+    </div>
+  </section>
+</section>
+
+<section class="admin-card overview-card" id="overviewPanel">
+<h2>Các chức năng quản trị</h2>
+<div class="overview-item"><span>📜</span><div><b>Luật thi đấu</b><p class="muted">Chỉnh sửa nội dung luật và lưu lại trên website.</p></div><button type="button" class="admin-secondary" id="openRulesEditor">Chỉnh sửa →</button></div>
+<div class="overview-item"><span>⚽</span><div><b>Chia team & bảng đấu</b><p class="muted">Chỉ admin được mở từ website.</p></div><span class="tag-ready">Đã có sẵn</span></div>
+<div class="overview-item"><span>🏆</span><div><b>Mùa giải</b><p class="muted">Quản lý dữ liệu mùa giải và danh mục cầu thủ.</p></div><button type="button" class="admin-secondary" id="openSeasonsManager">Chỉnh sửa →</button></div>
+</section>
 </section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script><script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script><script src="https://cdn.jsdelivr.net/npm/turndown@7.2.0/dist/turndown.js"></script><script src="../js/supabase-config.js"></script><script src="../js/backend.js"></script><script src="./admin.js"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script><script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script><script src="https://cdn.jsdelivr.net/npm/turndown@7.2.0/dist/turndown.js"></script><script src="../js/supabase-config.js"></script><script src="../js/backend.js"></script><script src="./seasons.js"></script><script src="./admin.js"></script></body></html>

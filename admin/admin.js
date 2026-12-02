@@ -10,6 +10,7 @@
   const saveState = $("saveState");
   let originalMarkdown = "";
   let loadInProgress = false;
+  let editorLoaded = false;
 
   function renderMarkdown(markdown) {
     if (!window.marked?.parse) {
@@ -29,11 +30,31 @@
     renderMarkdown(value);
   }
 
+  function showOverview() {
+    $("overviewPanel").hidden = false;
+    $("rulesPanel").hidden = true;
+    $("seasonsPanel").hidden = true;
+  }
+
+  function showRulesEditor() {
+    $("overviewPanel").hidden = true;
+    $("seasonsPanel").hidden = true;
+    $("rulesPanel").hidden = false;
+    if (!editorLoaded) loadEditor();
+  }
+
+  function showSeasonsManager() {
+    $("overviewPanel").hidden = true;
+    $("rulesPanel").hidden = true;
+    $("seasonsPanel").hidden = false;
+    window.TFCSeasons?.openHome();
+  }
+
   function showDashboard() {
     authLoading.hidden = true;
     loginPanel.hidden = true;
     dashboard.hidden = false;
-    loadEditor();
+    showOverview();
   }
 
   function showLogin(message = "") {
@@ -61,6 +82,7 @@
       }
       markdownEditor.value = markdown;
       originalMarkdown = markdown;
+      editorLoaded = true;
       updateEditorStatus();
       saveMessage.textContent = "Đã tải luật. Chỉnh Markdown bên trái, xem trước bên phải.";
       saveMessage.style.color = "var(--admin-muted)";
@@ -108,12 +130,17 @@
     showLogin();
   });
 
-  document.querySelectorAll(".admin-tab").forEach(button => {
-    button.addEventListener("click", () => {
-      document.querySelectorAll(".admin-tab").forEach(tab => tab.classList.toggle("active", tab === button));
-      $("rulesPanel").hidden = button.dataset.panel !== "rulesPanel";
-      $("overviewPanel").hidden = button.dataset.panel !== "overviewPanel";
-    });
+  $("openRulesEditor").addEventListener("click", showRulesEditor);
+  $("openSeasonsManager").addEventListener("click", showSeasonsManager);
+  $("backToOverviewFromRules").addEventListener("click", showOverview);
+  $("backToOverviewFromSeasons").addEventListener("click", showOverview);
+
+  window.addEventListener("tfc:season-saved", event => {
+    const notice = $("dashboardNotice");
+    const title = event.detail?.title || "Mùa giải";
+    notice.textContent = `Đã lưu ${title} thành công vào database.`;
+    notice.hidden = false;
+    showOverview();
   });
 
   markdownEditor.addEventListener("input", updateEditorStatus);
@@ -133,7 +160,13 @@
       updateEditorStatus();
       saveState.textContent = "Đã lưu thành công";
       saveMessage.style.color = "var(--admin-accent)";
-      saveMessage.textContent = "Đã lưu Markdown vào Supabase. Quay lại tab Luật thi đấu để xem nội dung mới.";
+      saveMessage.textContent = "Đã lưu Markdown vào Supabase.";
+
+      // Show a success notice on the dashboard, then return to Overview.
+      const notice = $("dashboardNotice");
+      notice.textContent = "Đã lưu luật thi đấu thành công.";
+      notice.hidden = false;
+      showOverview();
     } catch (error) {
       saveState.textContent = "Lưu thất bại";
       saveMessage.style.color = "var(--admin-danger)";
