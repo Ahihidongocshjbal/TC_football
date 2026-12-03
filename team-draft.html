@@ -156,7 +156,7 @@ body[data-theme="light"] .workflow-save-row{background:#edf8f2}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./js/supabase-config.js"></script><script src="./js/media-config.js"></script><script src="./js/backend.js"></script>
+<script src="./js/supabase-config.js"></script><script src="./js/media-config.js"></script><script src="./js/content-i18n.js"></script><script src="./js/ui-i18n.js"></script><script src="./js/backend.js"></script>
 <script>document.documentElement.style.visibility='hidden';window.addEventListener('DOMContentLoaded',async()=>{try{if(await window.TFC.isAdmin()){document.documentElement.style.visibility='visible';}else{window.top.location.href='./index.html';}}catch(e){window.top.location.href='./index.html';}});</script>
 </head>
 <body>
@@ -503,7 +503,7 @@ const TEAM_DRAFT_I18N = {
   playerCatalogReady:"Every player in this lineup exists in the database."
  }
 };
-let teamDraftLang = new URLSearchParams(location.search).get("lang") || "vi";
+let teamDraftLang = new URLSearchParams(location.search).get("lang") || TFCContent.lang();
 let teamDraftTheme = "dark";
 function tdT(key, vars={}) {
  const dict=TEAM_DRAFT_I18N[teamDraftLang]||TEAM_DRAFT_I18N.vi;
@@ -784,7 +784,7 @@ async function loadDraftDatabaseContext() {
       return;
     }
     select.innerHTML = draftOngoingSeasons.map(season =>
-      `<option value="${draftEscape(season.id)}">${draftEscape(season.title)}${season.team_count ? ` · ${season.team_count} đội` : ""}${season.format ? ` · ${draftEscape(season.format)}` : " · Chưa có thể thức"}</option>`
+      `<option value="${draftEscape(season.id)}">${draftEscape(TFCContent.title(season,teamDraftLang))}${season.team_count ? UI.msg` · ${season.team_count} đội` : ""}${season.format ? ` · ${draftEscape(TFCContent.fixed(season.format,teamDraftLang))}` : UI.t(" · Chưa có thể thức")}</option>`
     ).join("");
     applyRestoredSeason();
     $("draftSeasonHint").textContent = tdT("catalogHint",{count:draftCatalogPlayers.length});
@@ -792,12 +792,12 @@ async function loadDraftDatabaseContext() {
     if (state?.done) renderDraftWorkflow();
     if (draftConfirmedTeams && state?.done) refreshDraftPlayerValidation();
   } catch (error) {
-    statePill.textContent = "Lỗi kết nối database";
+    statePill.textContent = UI.t("Lỗi kết nối database");
     draftCatalogLoaded = false;
-    $("draftSeasonSelect").innerHTML = '<option value="">Không tải được mùa giải</option>';
-    $("draftSeasonHint").textContent = error.message || "Không tải được danh mục.";
+    $("draftSeasonSelect").innerHTML = UI.t("<option value=\"\">Không tải được mùa giải</option>");
+    $("draftSeasonHint").textContent = error.message || UI.t("Không tải được danh mục.");
     const validationMessage = $("draftPlayerValidationMessage");
-    if (validationMessage) validationMessage.textContent = error.message || "Không tải được danh mục cầu thủ.";
+    if (validationMessage) validationMessage.textContent = error.message || UI.t("Không tải được danh mục cầu thủ.");
   }
 }
 
@@ -823,7 +823,7 @@ function updateDraftSeasonFormatCompatibility() {
   }
   if (season.format !== draftSelectedFormat) {
     message.textContent = tdT("seasonFormatMismatch", {
-      seasonFormat: season.format,
+      seasonFormat: TFCContent.fixed(season.format,teamDraftLang),
       draftFormat: draftSelectedFormat
     });
     return false;
@@ -915,6 +915,12 @@ function closeDraftCreatePlayerModal() {
 
 function refreshDraftWorkflowLanguage() {
   if (draftOngoingSeasons.length) {
+    const select = $("draftSeasonSelect");
+    const selected = select.value;
+    select.innerHTML = draftOngoingSeasons.map(season =>
+      `<option value="${draftEscape(season.id)}">${draftEscape(TFCContent.title(season,teamDraftLang))}${season.team_count ? UI.msg` · ${season.team_count} đội` : ""}${season.format ? ` · ${draftEscape(TFCContent.fixed(season.format,teamDraftLang))}` : UI.t(" · Chưa có thể thức")}</option>`
+    ).join("");
+    if (selected) select.value = selected;
     $("draftSeasonHint").textContent = tdT("catalogHint",{count:draftCatalogPlayers.length});
     $("draftDbState").textContent = tdT("dbReady",{count:draftCatalogPlayers.length});
   } else {
@@ -994,7 +1000,7 @@ function renderDraftGroups() {
     target.innerHTML = `<p class="sub">${tdT("noGroups")}</p>`;
     return;
   }
-  target.innerHTML = ["A","B"].map(group => `
+  target.innerHTML = ["A","B"].map(group => UI.msg`
     <article class="group-card">
       <h5>BẢNG ${group}</h5>
       <ul>${draftGroups[group].map(team => `<li>${draftEscape(team.name)}</li>`).join("")}</ul>
@@ -1011,12 +1017,12 @@ function renderDraftFixtures() {
   }
   target.innerHTML = draftFixtures.map((fixture, index) => {
     if (fixture.stageHeader) {
-      return `<tr class="fixture-stage-row"><td colspan="5">${draftEscape(fixture.stageHeader)}</td></tr>`;
+      return `<tr class="fixture-stage-row"><td colspan="5">${draftEscape(TFCContent.fixed(fixture.stageHeader,teamDraftLang))}</td></tr>`;
     }
-    const home = fixture.homeTeam?.name || fixture.homeQualifier || "Chưa xác định";
-    const away = fixture.awayTeam?.name || fixture.awayQualifier || "Chưa xác định";
+    const home = fixture.homeTeam?.name || TFCContent.fixed(fixture.homeQualifier || "Chưa xác định",teamDraftLang);
+    const away = fixture.awayTeam?.name || TFCContent.fixed(fixture.awayQualifier || "Chưa xác định",teamDraftLang);
     return `<tr>
-      <td>${index + 1}</td><td>${draftEscape(fixture.roundName)}</td>
+      <td>${index + 1}</td><td>${draftEscape(TFCContent.fixed(fixture.roundName,teamDraftLang))}</td>
       <td>${draftEscape(home)}</td><td>— : —</td><td>${draftEscape(away)}</td>
     </tr>`;
   }).join("");
@@ -1468,7 +1474,7 @@ function randomizeDraftGroups() {
   draftGroups.B.forEach(team => { team.groupName = "B"; });
   draftFixtures = createGroupKnockoutFixtures();
   renderDraftWorkflow();
-  draftSetMessage("draftSaveMessage", "Đã random lại bảng và lịch thi đấu.");
+  draftSetMessage("draftSaveMessage", UI.t("Đã random lại bảng và lịch thi đấu."));
 }
 
 function createGroupKnockoutFixtures() {
@@ -1523,19 +1529,19 @@ function generateDraftFixtures() {
     draftFixtures = createLeagueFixtures(state.teams);
   }
   renderDraftWorkflow();
-  draftSetMessage("draftSaveMessage", "Đã tạo lịch thi đấu. Có thể random lại trước khi lưu.");
+  draftSetMessage("draftSaveMessage", UI.t("Đã tạo lịch thi đấu. Có thể random lại trước khi lưu."));
 }
 
 function validateAndConfirmTeamNames() {
   if (!state || !state.done) return;
   const names = [...document.querySelectorAll("[data-team-name-input]")].map(input => input.value.trim());
   if (names.some(name => !name)) {
-    draftSetMessage("teamNameMessage", "Tên tất cả các đội đều bắt buộc nhập.", "error");
+    draftSetMessage("teamNameMessage", UI.t("Tên tất cả các đội đều bắt buộc nhập."), "error");
     return;
   }
   const normalized = names.map(draftNormalizeName);
   if (new Set(normalized).size !== normalized.length) {
-    draftSetMessage("teamNameMessage", "Tên đội không được trùng nhau.", "error");
+    draftSetMessage("teamNameMessage", UI.t("Tên đội không được trùng nhau."), "error");
     return;
   }
   state.teams.forEach((team,index) => { team.name = names[index]; });
@@ -1549,7 +1555,7 @@ function validateAndConfirmTeamNames() {
   generateDraftFixtures();
   if (draftCatalogLoaded) refreshDraftPlayerValidation();
   else draftSetMessage("draftSaveMessage", tdT("playerCatalogChecking"));
-  draftSetMessage("teamNameMessage", "Đã xác nhận tên các đội.", "success");
+  draftSetMessage("teamNameMessage", UI.t("Đã xác nhận tên các đội."), "success");
 }
 
 function randomizeAllTeams() {
@@ -1608,10 +1614,10 @@ function getDraftPlayerMap() {
   draftMissingPlayerNames = [...new Set(missing)];
   draftAmbiguousPlayerNames = [...new Set(ambiguous)];
   if (draftAmbiguousPlayerNames.length) {
-    throw new Error(`Tên cầu thủ không thể tự khớp vì có nhiều hồ sơ gần giống nhau: ${draftAmbiguousPlayerNames.join(", ")}. Hãy nhập đúng chính tả tên trong database.`);
+    throw new Error(UI.msg`Tên cầu thủ không thể tự khớp vì có nhiều hồ sơ gần giống nhau: ${draftAmbiguousPlayerNames.join(", ")}. Hãy nhập đúng chính tả tên trong database.`);
   }
   if (draftMissingPlayerNames.length) {
-    throw new Error(`Không tìm thấy ${draftMissingPlayerNames.length} cầu thủ trong danh mục database: ${draftMissingPlayerNames.join(", ")}. Hãy sửa tên hoặc tạo hồ sơ mới bằng nút bên dưới.`);
+    throw new Error(UI.msg`Không tìm thấy ${draftMissingPlayerNames.length} cầu thủ trong danh mục database: ${draftMissingPlayerNames.join(", ")}. Hãy sửa tên hoặc tạo hồ sơ mới bằng nút bên dưới.`);
   }
   return mappedTeams;
 }
@@ -1620,19 +1626,19 @@ async function saveDraftToSelectedSeason() {
   if (draftSaveBusy) return;
   if (state?.teams) ensureDraftTeamKeys(state.teams);
   if (!state?.done || !draftConfirmedTeams || !draftFixtures.length) {
-    draftSetMessage("draftSaveMessage", "Hãy chia team, xác nhận tên đội và tạo lịch thi đấu trước.", "error");
+    draftSetMessage("draftSaveMessage", UI.t("Hãy chia team, xác nhận tên đội và tạo lịch thi đấu trước."), "error");
     return;
   }
   const seasonId = $("draftSeasonSelect").value;
   const season = draftOngoingSeasons.find(item => item.id === seasonId);
   if (!season) {
-    draftSetMessage("draftSaveMessage", "Vui lòng chọn một mùa giải đang diễn ra.", "error");
+    draftSetMessage("draftSaveMessage", UI.t("Vui lòng chọn một mùa giải đang diễn ra."), "error");
     return;
   }
   if (!season.format || season.format !== draftSelectedFormat) {
     updateDraftSeasonFormatCompatibility();
     draftSetMessage("draftSaveMessage",
-      "Không thể lưu vì thể thức mùa giải không khớp. Hãy chọn đúng thể thức và tạo lại bảng/lịch thi đấu trước.",
+      UI.t("Không thể lưu vì thể thức mùa giải không khớp. Hãy chọn đúng thể thức và tạo lại bảng/lịch thi đấu trước."),
       "error");
     renderDraftWorkflow();
     return;
@@ -1669,23 +1675,23 @@ async function saveDraftToSelectedSeason() {
   };
 
   const confirmText =
-    `Lưu ${state.teamCount} đội và ${matches.length} trận vào ${season.title}?\\n\\nThao tác này sẽ thay thế danh sách đội, bảng xếp hạng và lịch thi đấu cũ của mùa giải (nếu có).`;
+    UI.msg`Lưu ${state.teamCount} đội và ${matches.length} trận vào ${TFCContent.title(season,teamDraftLang)}?\\n\\nThao tác này sẽ thay thế danh sách đội, bảng xếp hạng và lịch thi đấu cũ của mùa giải (nếu có).`;
   if (!window.confirm(confirmText)) return;
 
   draftSaveBusy = true;
   $("saveDraftToSeasonBtn").disabled = true;
-  $("saveDraftToSeasonBtn").textContent = "Đang lưu...";
-  draftSetMessage("draftSaveMessage", "Đang lưu dữ liệu vào Supabase...");
+  $("saveDraftToSeasonBtn").textContent = UI.t("Đang lưu...");
+  draftSetMessage("draftSaveMessage", UI.t("Đang lưu dữ liệu vào Supabase..."));
   try {
     const result = await window.TFC.saveTeamDraft(payload);
     draftSetMessage("draftSaveMessage",
-      `Đã lưu ${result.team_count} đội và ${result.match_count} trận vào ${season.title}.`, "success");
-    toast("Đã lưu đội hình & lịch thi đấu vào mùa giải!");
+      UI.msg`Đã lưu ${result.team_count} đội và ${result.match_count} trận vào ${TFCContent.title(season,teamDraftLang)}.`, "success");
+    toast(UI.t("Đã lưu đội hình & lịch thi đấu vào mùa giải!"));
     const refreshed = await window.TFC.listSeasons();
     draftOngoingSeasons = refreshed.filter(item=>item.status==="ongoing")
       .sort((a,b)=>(b.season_number||0)-(a.season_number||0));
   } catch (error) {
-    draftSetMessage("draftSaveMessage", `Không lưu được: ${error.message}`, "error");
+    draftSetMessage("draftSaveMessage", UI.msg`Không lưu được: ${error.message}`, "error");
   } finally {
     draftSaveBusy = false;
     $("saveDraftToSeasonBtn").textContent = tdT("saveToSeason");
@@ -1729,7 +1735,7 @@ $("draftNewPlayerPhoto").addEventListener("change", () => {
     return;
   }
   if (!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type) || file.size > 10 * 1024 * 1024) {
-    $("draftNewPlayerMessage").textContent = "Chỉ chấp nhận JPG, PNG, WEBP hoặc GIF, tối đa 10 MB.";
+    $("draftNewPlayerMessage").textContent = UI.t("Chỉ chấp nhận JPG, PNG, WEBP hoặc GIF, tối đa 10 MB.");
     $("draftNewPlayerPreviewWrap").hidden = true;
     return;
   }
@@ -1743,7 +1749,7 @@ $("draftCreatePlayerForm").addEventListener("submit", async event => {
   const name = $("draftNewPlayerName").value.trim();
   const imageFile = $("draftNewPlayerPhoto").files?.[0];
   if (!name) {
-    $("draftNewPlayerMessage").textContent = "Thiếu tên cầu thủ.";
+    $("draftNewPlayerMessage").textContent = UI.t("Thiếu tên cầu thủ.");
     return;
   }
   draftCreatingPlayer = true;

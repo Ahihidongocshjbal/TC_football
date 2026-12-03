@@ -119,7 +119,7 @@
       </section>
 
       <section class="team-gate-view" id="teamGateView" hidden>
-        <div class="team-gate-card"><div class="gate-icon">🔒</div><p class="section-eyebrow">ADMIN ACCESS ONLY</p><h1>Vui lòng đăng nhập admin</h1><p>Chức năng chia team & bảng đấu chỉ dành cho quản trị viên.</p><a class="gate-login-button" href="./admin/">ĐĂNG NHẬP ADMIN</a><button class="back-link" type="button" data-view="home">← Về trang chủ</button></div>
+        <div class="team-gate-card"><div class="gate-icon">🔒</div><p class="section-eyebrow">ADMIN ACCESS ONLY</p><h1 data-i18n="gateTitle">Vui lòng đăng nhập admin</h1><p data-i18n="gateText">Chức năng chia team & bảng đấu chỉ dành cho quản trị viên.</p><a class="gate-login-button" href="./admin/" data-i18n="gateLogin">ĐĂNG NHẬP ADMIN</a><button class="back-link" type="button" data-view="home">← <span data-i18n="backHome">Về trang chủ</span></button></div>
       </section>
 
       <section class="rules-view" id="rulesView" hidden>
@@ -129,10 +129,11 @@
         </div>
         <header class="rules-hero">
           <p class="section-eyebrow">TRUECHIP FOOTBALL CHAMPIONSHIP</p>
-          <h1>Luật thi đấu</h1>
-          <p>Điều lệ và những quy định áp dụng trong các trận đấu của giải.</p>
-          <div class="rules-meta"><span>📋 03 chương</span><span>⏱️ 10 phút / trận</span><span>🤝 Fair-play</span></div>
+          <h1 data-i18n="rulesTitle">Luật thi đấu</h1>
+          <p data-i18n="rulesIntro">Điều lệ và những quy định áp dụng trong các trận đấu của giải.</p>
+          <div class="rules-meta"><span id="ruleChapterCount">📋 03 chương</span><span>🤝 Fair-play</span></div>
         </header>
+        <p id="rulesTranslationNotice" role="status" hidden></p>
         <div class="rules-layout">
           <aside class="rules-index">
             <span class="rules-index-title">NỘI DUNG</span>
@@ -203,7 +204,7 @@
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
   <script src="./js/supabase-config.js"></script>
   <script src="./js/media-config.js"></script>
-  <script src="./js/backend.js"></script>
+  <script src="./js/content-i18n.js"></script><script src="./js/ui-i18n.js"></script><script src="./js/backend.js"></script>
   <script src="./js/i18n.js"></script>
   <script src="./js/season-view.js"></script>
   <script src="./js/main.js"></script>

@@ -60,6 +60,9 @@
       homeSeasonSoon: "Coming soon", homeSeasonLive: "Live now"
     }
   };
+  const fixed = value => TFCContent.fixed(value,language);
+  const localized = (row,field) => TFCContent.read(row,field,language).text;
+  const seasonTitle = row => TFCContent.title(row,language);
   const t = key => (TEXT[language] || TEXT.vi)[key] || key;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const asNumber = value => Number.isFinite(Number(value)) ? Number(value) : 0;
@@ -126,7 +129,7 @@
       const startDate = dateAtLocalStart(season.start_date);
       const isUpcoming = !!startDate && startDate.getTime() > Date.now();
       const label = isUpcoming ? t("homeSeasonSoon") : t("homeSeasonLive");
-      const seasonName = season.title || (language === "vi" ? `Mùa ${season.season_number}` : `Season ${season.season_number}`);
+      const seasonName = seasonTitle(season);
       return `<button type="button" class="ongoing-season-button" data-open-season="${esc(season.id)}" aria-label="${esc(label)}: ${esc(seasonName)}">
         <span class="ongoing-season-button-label"><i aria-hidden="true"></i>${esc(label)}</span>
         <strong>${esc(seasonName)}</strong>
@@ -171,17 +174,17 @@
     }
     list.innerHTML = seasons.map(season => `
       <button type="button" class="season-list-item ${season.id === selectedId ? "is-active" : ""}" data-season-id="${esc(season.id)}" aria-current="${season.id === selectedId ? "true" : "false"}">
-        <span class="season-list-name">${esc(season.title || `Mùa ${season.season_number}`)}</span>
+        <span class="season-list-name">${esc(seasonTitle(season))}</span>
         <span class="season-list-status season-status-${esc(season.status)}">${esc(seasonStatus(season.status))}</span>
-        ${season.status === "cancelled" && season.cancellation_reason ? `<small>${esc(season.cancellation_reason)}</small>` : ""}
+        ${season.status === "cancelled" && season.cancellation_reason ? `<small>${esc(localized(season,"cancellation_reason"))}</small>` : ""}
       </button>
     `).join("");
   }
 
   function renderInfo(season) {
     const items = [
-      ["teamCount", season.team_count], ["format", season.format], ["matchCount", season.match_count],
-      ["venue", [season.venue_name, season.venue_address].filter(Boolean).join(" · ")]
+      ["teamCount", season.team_count], ["format", fixed(season.format)], ["matchCount", season.match_count],
+      ["venue", [localized(season,"venue_name"), localized(season,"venue_address")].filter(Boolean).join(" · ")]
     ].filter(([,value]) => value !== null && value !== undefined && String(value).trim() !== "");
     if (!items.length) return "";
     const mapUrl = safeHttpUrl(season.google_maps_url);
@@ -200,8 +203,8 @@
     return `<section class="season-panel"><header class="season-panel-head"><h2>${esc(t("teams"))}</h2><span>${bundle.teams.length} ${esc(t("teamCount").toLowerCase())}</span></header><div class="season-team-grid">
       ${bundle.teams.map(team => {
         const players = rosterMap.get(team.id) || [];
-        return `<article class="season-team-card"><header><h3>${esc(team.team_name)}</h3>${team.group_name ? `<span>${esc(team.group_name)}</span>` : ""}</header>
-          ${players.length ? `<div class="season-roster-grid">${players.map(player => `<div class="season-roster-player">${avatar(player.photo_url, player.player_name)}<span>${esc(player.player_name)}</span>${player.position ? `<small>${esc(player.position)}</small>` : ""}</div>`).join("")}</div>` : `<p class="season-muted">${esc(t("noPlayers"))}</p>`}
+        return `<article class="season-team-card"><header><h3>${esc(team.team_name)}</h3>${team.group_name ? `<span>${esc(fixed(team.group_name))}</span>` : ""}</header>
+          ${players.length ? `<div class="season-roster-grid">${players.map(player => `<div class="season-roster-player">${avatar(player.photo_url, player.player_name)}<span>${esc(player.player_name)}</span>${player.position ? `<small>${esc(fixed(player.position))}</small>` : ""}</div>`).join("")}</div>` : `<p class="season-muted">${esc(t("noPlayers"))}</p>`}
         </article>`;
       }).join("")}
     </div></section>`;
@@ -222,7 +225,7 @@
     const id = side === "home" ? match.home_team_id : match.away_team_id;
     const qualifier = side === "home" ? match.home_qualifier : match.away_qualifier;
     const labels = {A1: "Nhất bảng A", B2: "Nhì bảng B", B1: "Nhất bảng B", A2: "Nhì bảng A", "Losing SF1":"Thua bán kết 1", "Losing SF2":"Thua bán kết 2", "Winning SF1":"Thắng bán kết 1", "Winning SF2":"Thắng bán kết 2"};
-    return teams.get(id)?.team_name || (qualifier ? (labels[qualifier] || qualifier) : "—");
+    return teams.get(id)?.team_name || (qualifier ? fixed(labels[qualifier] || qualifier) : "—");
   }
   function renderMatchRows(bundle, matches, live=false) {
     const teams = teamMapFor(bundle);
@@ -230,7 +233,7 @@
       const done = match.status === "completed";
       const status = done ? t("finished") : match.status === "in_progress" ? t("inProgress") : match.status === "postponed" ? t("postponed") : match.status === "cancelled" ? t("cancelledMatch") : t("scheduled");
       const hasScore = match.home_score !== null && match.away_score !== null;
-      return `<tr class="${match.status === "in_progress" ? "is-live-row" : ""}"><td>${esc(match.match_number || index+1)}</td><td>${esc(match.round_name || match.group_name || "—")}</td><td class="season-table-team">${esc(matchTeamName(match,"home",teams))}</td><td class="season-match-score">${hasScore ? `${esc(match.home_score)} : ${esc(match.away_score)}` : "— : —"}</td><td class="season-table-team">${esc(matchTeamName(match,"away",teams))}</td>${live ? `<td><span class="season-match-state ${done ? "is-done" : ""}">${esc(status)}</span></td>` : ""}</tr>`;
+      return `<tr class="${match.status === "in_progress" ? "is-live-row" : ""}"><td>${esc(match.match_number || index+1)}</td><td>${esc(fixed(match.round_name || match.group_name || "—"))}</td><td class="season-table-team">${esc(matchTeamName(match,"home",teams))}</td><td class="season-match-score">${hasScore ? `${esc(match.home_score)} : ${esc(match.away_score)}` : "— : —"}</td><td class="season-table-team">${esc(matchTeamName(match,"away",teams))}</td>${live ? `<td><span class="season-match-state ${done ? "is-done" : ""}">${esc(status)}</span></td>` : ""}</tr>`;
     }).join("");
   }
   function renderMatches(bundle, onlyCompleted=false, upcoming=false) {
@@ -248,7 +251,7 @@
       const playerAward = ["top_scorer","best_player","best_goalkeeper"].includes(award.award_type);
       const photo = award.photo_url;
       const name = award.recipient_name || (award.award_type === "champion" ? "" : "—");
-      return `<article class="season-award-card season-award-card-${esc(award.award_type)}"><span class="season-award-icon">${award.award_type === "champion" ? "🏆" : award.award_type === "top_scorer" ? "⚽" : award.award_type === "best_player" ? "🌟" : "🧤"}</span><small>${esc(t(award.award_type))}</small><div class="season-award-recipient">${playerAward ? avatar(photo,name,"season-award-avatar") : ""}<strong>${esc(name)}</strong></div>${award.detail ? `<span class="season-award-detail">${esc(award.detail)}</span>` : ""}</article>`;
+      return `<article class="season-award-card season-award-card-${esc(award.award_type)}"><span class="season-award-icon">${award.award_type === "champion" ? "🏆" : award.award_type === "top_scorer" ? "⚽" : award.award_type === "best_player" ? "🌟" : "🧤"}</span><small>${esc(t(award.award_type))}</small><div class="season-award-recipient">${playerAward ? avatar(photo,name,"season-award-avatar") : ""}<strong>${esc(name)}</strong></div>${award.detail ? `<span class="season-award-detail">${esc(fixed(award.detail))}</span>` : ""}</article>`;
     }).join("")}</div></section>`;
   }
 
@@ -262,7 +265,7 @@
   function renderGallery(bundle) {
     const images = getMedia(bundle,"gallery_image").filter(item => safeHttpUrl(item.media_url));
     if (!images.length) return "";
-    return `<section class="season-panel"><header class="season-panel-head"><h2>${esc(t("gallery"))}</h2><span>${images.length}</span></header><div class="season-gallery-grid">${images.map((item,index) => `<figure class="season-gallery-item"><a href="${esc(safeHttpUrl(item.media_url))}" target="_blank" rel="noopener noreferrer" title="${esc(t("downloadOriginal"))}"><img src="${esc(safeHttpUrl(item.thumbnail_url) || safeHttpUrl(item.media_url))}" alt="${esc(item.alt_text || item.caption || `Season photo ${index+1}`)}" loading="lazy"></a>${item.caption ? `<figcaption>${esc(item.caption)}</figcaption>` : ""}<a class="season-gallery-original" href="${esc(safeHttpUrl(item.media_url))}" target="_blank" rel="noopener noreferrer" download>${esc(t("downloadOriginal"))} ↗</a></figure>`).join("")}</div></section>`;
+    return `<section class="season-panel"><header class="season-panel-head"><h2>${esc(t("gallery"))}</h2><span>${images.length}</span></header><div class="season-gallery-grid">${images.map((item,index) => `<figure class="season-gallery-item"><a href="${esc(safeHttpUrl(item.media_url))}" target="_blank" rel="noopener noreferrer" title="${esc(t("downloadOriginal"))}"><img src="${esc(safeHttpUrl(item.thumbnail_url) || safeHttpUrl(item.media_url))}" alt="${esc(localized(item,"alt_text") || localized(item,"caption") || (language==="en"?`Season photo ${index+1}`:`Ảnh mùa giải ${index+1}`))}" loading="lazy"></a>${item.caption ? `<figcaption>${esc(localized(item,"caption"))}</figcaption>` : ""}<a class="season-gallery-original" href="${esc(safeHttpUrl(item.media_url))}" target="_blank" rel="noopener noreferrer" download>${esc(t("downloadOriginal"))} ↗</a></figure>`).join("")}</div></section>`;
   }
 
   function aggregateScorers(bundle) {
@@ -305,7 +308,7 @@
     };
     const hasScore = current.home_score !== null && current.away_score !== null;
     return `<section class="season-panel season-current-match"><header class="season-panel-head"><h2>${esc(t("currentMatch"))}</h2><span class="season-live-pill ${current.status === "in_progress" ? "" : "is-waiting"}"><i></i>${current.status === "in_progress" ? esc(t("live")) : current.status === "cancelled" ? esc(t("cancelledMatch")) : current.status === "postponed" ? esc(t("postponed")) : esc(t("scheduled"))}</span></header>
-      <div class="season-live-scoreboard"><div class="season-live-team-name">${esc(homeName)}</div><div class="season-live-score">${hasScore ? esc(current.home_score) : "0"}<b>:</b>${hasScore ? esc(current.away_score) : "0"}</div><div class="season-live-team-name">${esc(awayName)}</div><small>${esc(current.round_name || current.group_name || `Trận ${current.match_number || ""}`)}</small></div>
+      <div class="season-live-scoreboard"><div class="season-live-team-name">${esc(homeName)}</div><div class="season-live-score">${hasScore ? esc(current.home_score) : "0"}<b>:</b>${hasScore ? esc(current.away_score) : "0"}</div><div class="season-live-team-name">${esc(awayName)}</div><small>${esc(fixed(current.round_name || current.group_name || `Trận ${current.match_number || ""}`))}</small></div>
       <div class="season-live-match-details"><div class="season-live-side"><h3>${esc(t("scorers"))} · ${esc(homeName)}</h3>${renderGoalList(current.home_team_id)}<h3>${esc(t("roster"))} · ${esc(homeName)}</h3>${renderLiveRoster(current.home_team_id)}</div><div class="season-live-side"><h3>${esc(t("scorers"))} · ${esc(awayName)}</h3>${renderGoalList(current.away_team_id)}<h3>${esc(t("roster"))} · ${esc(awayName)}</h3>${renderLiveRoster(current.away_team_id)}</div></div>
     </section>`;
   }
@@ -338,10 +341,13 @@
   function renderSeason(bundle) {
     const season = bundle.season;
     const info = renderInfo(season);
+    const missingTranslation = ["title","description","cancellation_reason","venue_name","venue_address"].some(f=> !(f==="title" && /^(Mùa|Season)\s+\d+$/i.test(season.title||"")) && TFCContent.read(season,f,language).missing) || bundle.media.some(m=>["caption","alt_text"].some(f=>TFCContent.read(m,f,language).missing));
     const statusLabel = seasonStatus(season.status);
-    let html = `<div class="season-detail-heading"><div><p class="season-eyebrow">TRUECHIP FOOTBALL CHAMPIONSHIP</p><h1>${esc(season.title || `Mùa ${season.season_number}`)}</h1></div><span class="season-detail-status season-status-${esc(season.status)}">${esc(statusLabel)}</span></div>`;
+    let html = `<div class="season-detail-heading"><div><p class="season-eyebrow">TRUECHIP FOOTBALL CHAMPIONSHIP</p><h1>${esc(seasonTitle(season))}</h1></div><span class="season-detail-status season-status-${esc(season.status)}">${esc(statusLabel)}</span></div>`;
+    if (missingTranslation) html += `<p class="season-muted" role="status">${language==="en"?"Some content is shown in its original language while translation is pending.":"Một số nội dung đang hiển thị bản gốc trong khi chờ dịch."}</p>`;
+    if (season.description) html += `<p class="season-muted">${esc(localized(season,"description"))}</p>`;
     if (season.status === "cancelled") {
-      html += `<section class="season-state-card season-state-cancelled"><span>⚠️</span><h2>${esc(t("cancelledTitle"))}</h2>${season.cancellation_reason ? `<p><strong>${esc(t("cancelledReason"))}:</strong> ${esc(season.cancellation_reason)}</p>` : ""}</section>`;
+      html += `<section class="season-state-card season-state-cancelled"><span>⚠️</span><h2>${esc(t("cancelledTitle"))}</h2>${season.cancellation_reason ? `<p><strong>${esc(t("cancelledReason"))}:</strong> ${esc(localized(season,"cancellation_reason"))}</p>` : ""}</section>`;
       html += info;
       return html;
     }

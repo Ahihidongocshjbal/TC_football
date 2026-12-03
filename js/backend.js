@@ -8,13 +8,13 @@
   async function uploadToR2(path, file) {
     const { data: sessionData } = await client.auth.getSession();
     const token = sessionData?.session?.access_token;
-    if (!token) throw new Error("Phiên đăng nhập không có quyền admin.");
+    if (!token) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
     const resp = await fetch(`${mediaCfg.workerUrl}/upload/${path.split("/").map(encodeURIComponent).join("/")}`, {
       method: "PUT",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type },
       body: file
     });
-    if (!resp.ok) throw new Error(`Không upload được ảnh lên CDN (HTTP ${resp.status}): ${(await resp.text()).slice(0, 300)}`);
+    if (!resp.ok) throw new Error(UI.msg`Không upload được ảnh lên CDN (HTTP ${resp.status}): ${(await resp.text()).slice(0, 300)}`);
     return resp.json();
   }
   async function deleteFromR2(paths) {
@@ -45,7 +45,7 @@
       const { url: photoUrl } = await uploadToR2(path, imageFile);
       if (!photoUrl) {
         await deleteFromR2([path]);
-        throw new Error("Không tạo được URL công khai cho hình cầu thủ.");
+        throw new Error(UI.t("Không tạo được URL công khai cho hình cầu thủ."));
       }
       return { path, photoUrl };
   }
@@ -84,18 +84,87 @@
 
     return !error && !!data;
   }
+  // Auto-translation is deliberately an admin-only write operation. The public
+  // viewer only consumes the persisted JSONB columns via the existing RLS.
+  const L = window.TFCContent;
+  const seasonTextFields = ["title", "description", "cancellation_reason", "venue_name", "venue_address"];
+  const mediaTextFields = ["caption", "alt_text"];
+  const warning = () => L.lang() === "en" ? "Original saved; translation pending. Retry from Admin." : "Đã lưu bản gốc; bản dịch đang chờ. Hãy thử lại trong Admin.";
+  async function requestTranslation(source, items) {
+    const {data:sessionData, error:sessionError} = await client.auth.getSession();
+    const token = sessionData?.session?.access_token;
+    if (sessionError || !token) throw new Error("Admin session required");
+    const response = await fetch(`${cfg.url}/functions/v1/translate-content`, {
+      method:"POST", headers:{"Content-Type":"application/json", apikey:cfg.anonKey, Authorization:`Bearer ${token}`},
+      body:JSON.stringify({source,items}), signal:AbortSignal.timeout(120000)
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => null);
+      throw new Error(`Translation HTTP ${response.status}: ${typeof detail?.error === "string" ? detail.error : "Request failed"}`);
+    }
+    const body = await response.json();
+    if (!body.translations || items.some(i=>typeof body.translations[i.field]!=="string" || !body.translations[i.field].trim())) throw new Error("Invalid translation response");
+    return body.translations;
+  }
+  async function prepareTranslations(row, fields, sourceLanguages={}) {
+    const next = {...(row.translations || {})};
+    const jobs = {vi:[],en:[]};
+    for (const field of fields) {
+      const source = String(row[field] ?? "");
+      if (!source.trim() || (field === "title" && /^(Mùa|Season)\s+\d+$/i.test(source))) {delete next[field];continue;}
+      const old = L.entry(row,field);
+      const sourceLang = sourceLanguages[field] || old?.source_lang || "vi";
+      if (old?.status === "ready" && old.source_lang === sourceLang && typeof old.translated === "string" && old.translated.trim()) continue;
+      // Keep the previous successful translation for audit, but never display it
+      // as current if the source changed. Pending entries display the source.
+      next[field] = {source,source_lang:sourceLang,status:"pending", ...(next[field]?.status==="ready" ? {previous: {source:next[field].source, translated:next[field].translated, source_lang:next[field].source_lang}} : next[field]?.previous ? {previous:next[field].previous}: {})};
+      jobs[sourceLang].push({field,text:source});
+    }
+    let pending = false;
+    for (const source of ["vi","en"]) {
+      if (!jobs[source].length) continue;
+      try {
+        const result = await requestTranslation(source,jobs[source]);
+        for (const item of jobs[source]) next[item.field] = {source:item.text,source_lang:source,status:"ready",translated:result[item.field]};
+      } catch (error) { pending=true; console.warn("Translation pending:",error.message); }
+    }
+    return {translations:next,pending};
+  }
+  async function translateRow(table, row, fields, sourceLanguages={}) {
+    const result = await prepareTranslations(row, fields, sourceLanguages);
+    // Guard against concurrent edits: a stale translation must not overwrite a
+    // newer version. Existing source values, IDs and match data are untouched; normal DB triggers may update timestamps.
+    if (JSON.stringify(result.translations) !== JSON.stringify(row.translations || {})) {
+      let query = client.from(table).update({translations:result.translations}).eq("id",row.id);
+      for (const field of fields) query = row[field] == null ? query.is(field,null) : query.eq(field,row[field]);
+      // Also compare the old JSON to avoid overwriting another admin's translation.
+      query = query.eq("translations",JSON.stringify(row.translations || {}));
+      const {data,error} = await query.select("id").maybeSingle();
+      if (error || !data) throw error || new Error("Content changed; retry translation");
+    }
+    return result;
+  }
+  async function readRulesRow() {
+    const {data,error} = await client.from("site_content").select("*").eq("content_key","rules").maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    if (data.content_markdown == null && data.content_html && window.TurndownService) {
+      data.content_markdown = new window.TurndownService({headingStyle:"atx",bulletListMarker:"-",codeBlockStyle:"fenced"}).turndown(data.content_html);
+    }
+    return data;
+  }
   window.TFC = {
     client,
     configured,
     usernameToEmail,
     isAdmin,
     async signIn(username, password) {
-      if (!client) throw new Error("Chưa kết nối database. Hãy hoàn tất cấu hình Supabase trước.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database. Hãy hoàn tất cấu hình Supabase trước."));
       const { error } = await client.auth.signInWithPassword({ email: usernameToEmail(username), password });
       if (error) throw error;
       if (!(await isAdmin())) {
         await client.auth.signOut();
-        throw new Error("Tài khoản này chưa được cấp quyền admin.");
+        throw new Error(UI.t("Tài khoản này chưa được cấp quyền admin."));
       }
     },
     async signOut() {
@@ -103,67 +172,79 @@
       const { error } = await client.auth.signOut();
       if (error) throw error;
     },
-    async loadRules() {
+    async loadRulesDocument() {
       if (!client) return null;
-      const { data, error } = await client
-        .from("site_content")
-        .select("content_markdown, content_html")
-        .eq("content_key", "rules")
-        .maybeSingle();
-      if (error) throw error;
-
-      // Markdown is the source of truth. Keep content_html as a compatibility
-      // fallback for older saved versions and for browsers without Marked.
-      if (data?.content_markdown && window.marked?.parse) {
-        return window.marked.parse(data.content_markdown);
-      }
-      return data?.content_html ?? null;
+      return readRulesRow();
     },
-    async loadRulesMarkdown() {
-      if (!client) throw new Error("Chưa kết nối database.");
-      const { data, error } = await client
-        .from("site_content")
-        .select("content_markdown, content_html")
-        .eq("content_key", "rules")
-        .maybeSingle();
-      if (error) throw error;
-
-      if (typeof data?.content_markdown === "string" && data.content_markdown.length) {
-        return data.content_markdown;
-      }
-
-      // Migrate old WYSIWYG-saved HTML into Markdown in the editor without
-      // overwriting the database until the admin explicitly presses Save.
-      if (data?.content_html && window.TurndownService) {
-        const turndown = new window.TurndownService({
-          headingStyle: "atx",
-          bulletListMarker: "-",
-          codeBlockStyle: "fenced"
-        });
-        return turndown.turndown(data.content_html);
-      }
-
-      return null;
+    async loadRules(locale=L.lang()) {
+      if (!client) return null;
+      const row = await readRulesRow();
+      if (!row) return null;
+      if (row.content_markdown != null && window.marked?.parse) return window.marked.parse(L.read(row,"content_markdown",locale).text);
+      return row.content_html ?? null;
     },
-    async saveRulesMarkdown(markdown) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
-      if (!window.marked?.parse) throw new Error("Không tải được Markdown renderer. Hãy tải lại trang.");
-      const html = window.marked.parse(String(markdown ?? ""));
-      const safeHtml = window.DOMPurify ? window.DOMPurify.sanitize(html) : html;
-      const { error } = await client
-        .from("site_content")
-        .upsert({
-          content_key: "rules",
-          content_markdown: String(markdown ?? ""),
-          content_html: safeHtml,
-          updated_at: new Date().toISOString()
-        }, { onConflict: "content_key" });
-      if (error) throw error;
+    async loadRulesMarkdown(locale=L.lang()) {
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      const row = await readRulesRow();
+      return row?.content_markdown == null ? null : L.read(row,"content_markdown",locale).text;
     },
+    async saveRulesMarkdown(markdown, sourceLang=L.lang()) {
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
+      if (!window.marked?.parse || !window.DOMPurify) throw new Error("Markdown renderer unavailable");
+      const old = await readRulesRow();
+      const original = String(markdown ?? "");
+      if (!["vi","en"].includes(sourceLang)) throw new Error("Invalid language");
+      const existing = old && L.entry(old,"content_markdown");
+      // An unchanged edit of either language must not reverse-translate or
+      // overwrite the original. A pending translation can be retried.
+      if (existing?.status === "ready" && L.read(old,"content_markdown",sourceLang).text === original) return {pending:false};
+      const row = {...old, content_markdown:original};
+      const result = await prepareTranslations(row,["content_markdown"],{content_markdown:sourceLang});
+      const payload = {content_key:"rules",content_markdown:original,content_html:DOMPurify.sanitize(marked.parse(original)),translations:result.translations,updated_at:new Date().toISOString()};
+      let query;
+      if (old) query=client.from("site_content").update(payload).eq("content_key","rules").eq("updated_at",old.updated_at).select("content_key").maybeSingle();
+      else query=client.from("site_content").insert(payload).select("content_key").single();
+      const {data,error}=await query;
+      if (error || !data) throw error || new Error("Rules changed; reload before saving");
+      return result;
+    },
+    async translateExistingContent(onProgress=()=>{}) {
+      if (!(await isAdmin())) throw new Error("Admin access required");
+      let processed=0, pending=0;
+      const report = result=>{processed++;if(result.pending)pending++;onProgress({processed,pending});};
+      const rules = await readRulesRow();
+      if (rules?.content_markdown != null) {
+        try {report(await this.saveRulesMarkdown(rules.content_markdown,L.entry(rules,"content_markdown")?.source_lang || "vi"));}
+        catch(error){console.warn(error.message);report({pending:true});}
+      }
+      const [{data:seasonRows,error:seasonError},{data:mediaRows,error:mediaError}]=await Promise.all([client.from("seasons").select("*"),client.from("season_media").select("*")]);
+      if (seasonError || mediaError) throw seasonError || mediaError;
+      const publicSeasons=(seasonRows||[]).filter(s=>s.is_published || ["completed","cancelled","ongoing"].includes(s.status));
+      const publicMediaIds=new Set(publicSeasons.filter(s=>s.is_published || ["completed","ongoing"].includes(s.status)).map(s=>s.id));
+      for (const [table,rows,fields] of [["seasons",publicSeasons,seasonTextFields],["season_media",(mediaRows||[]).filter(m=>publicMediaIds.has(m.season_id)),mediaTextFields]]) {
+        for (const row of rows) {
+          if (!fields.some(f=>String(row[f]??"").trim() && !(f==="title" && /^(Mùa|Season)\s+\d+$/i.test(row[f])))) continue;
+          try {report(await translateRow(table,row,fields));}
+          catch(error){console.warn(error.message);report({pending:true});}
+        }
+      }
+      return {processed,pending};
+    },
+    async translateSeasonAfterSave(id, sourceLang, changedFields) {
+      // Called only AFTER the core RPC has succeeded. Never throw into the
+      // season-save rollback/asset-cleanup path if translation is unavailable.
+      try {
+        const {data:row,error}=await client.from("seasons").select("*").eq("id",id).single();
+        if (error) throw error;
+        const langs=Object.fromEntries(changedFields.map(field=>[field,sourceLang]));
+        return await translateRow("seasons",row,seasonTextFields,langs);
+      } catch(error){console.warn("Season translation pending:",error.message);return {pending:true};}
+    },
+    translationWarning:warning,
     async listPlayers() {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { data, error } = await client
         .from("players")
         .select("id, display_name, photo_url, photo_path, created_at")
@@ -172,23 +253,23 @@
       return data || [];
     },
     async createPlayer(displayName, imageFile) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
 
       const name = String(displayName || "").replace(/\s+/g, " ").trim();
       if (name.length < 2 || name.length > 60) {
-        throw new Error("Tên cầu thủ phải từ 2 đến 60 ký tự.");
+        throw new Error(UI.t("Tên cầu thủ phải từ 2 đến 60 ký tự."));
       }
       if (!/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}\s.,'’\-_/()&+#]{1,59}$/u.test(name)) {
-        throw new Error("Tên có thể gồm chữ cái, số, dấu cách, dấu chấm, gạch nối và một số ký tự thông dụng.");
+        throw new Error(UI.t("Tên có thể gồm chữ cái, số, dấu cách, dấu chấm, gạch nối và một số ký tự thông dụng."));
       }
       
       const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
       if (imageFile && !allowedTypes.includes(imageFile.type)) {
-        throw new Error("Chỉ chấp nhận JPG, PNG, WEBP hoặc GIF.");
+        throw new Error(UI.t("Chỉ chấp nhận JPG, PNG, WEBP hoặc GIF."));
       }
       if (imageFile && (imageFile.size <= 0 || imageFile.size > 10 * 1024 * 1024)) {
-        throw new Error("Hình phải lớn hơn 0 byte và không vượt quá 10 MB.");
+        throw new Error(UI.t("Hình phải lớn hơn 0 byte và không vượt quá 10 MB."));
       }
 
       const normalize = value => String(value || "")
@@ -201,7 +282,7 @@
 
       const existing = await this.listPlayers();
       if (existing.some(player => normalize(player.display_name) === normalize(name))) {
-        throw new Error(`Cầu thủ "${name}" đã tồn tại trong database.`);
+        throw new Error(UI.msg`Cầu thủ "${name}" đã tồn tại trong database.`);
       }
 
       let path = "", photoUrl = "";
@@ -220,18 +301,18 @@
       if (error) {
         if (path) await deleteFromR2([path]).catch(console.warn);
         if (error.code === "23505") {
-          throw new Error(`Cầu thủ "${name}" đã tồn tại trong database (trùng tên).`);
+          throw new Error(UI.msg`Cầu thủ "${name}" đã tồn tại trong database (trùng tên).`);
         }
         throw error;
       }
       return data;
     },
     async updatePlayerPhoto(playerId, imageFile) {
-      if (!client || !(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
-      if (!imageFile || !["image/jpeg","image/png","image/webp","image/gif"].includes(imageFile.type) || imageFile.size <= 0 || imageFile.size > 10 * 1024 * 1024) throw new Error("Chọn JPG, PNG, WEBP hoặc GIF, tối đa 10 MB.");
+      if (!client || !(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
+      if (!imageFile || !["image/jpeg","image/png","image/webp","image/gif"].includes(imageFile.type) || imageFile.size <= 0 || imageFile.size > 10 * 1024 * 1024) throw new Error(UI.t("Chọn JPG, PNG, WEBP hoặc GIF, tối đa 10 MB."));
       const player = (await this.listPlayers()).find(item => item.id === playerId);
-      if (!player) throw new Error("Không tìm thấy cầu thủ.");
-      if (player.photo_url) throw new Error("Cầu thủ đã có ảnh.");
+      if (!player) throw new Error(UI.t("Không tìm thấy cầu thủ."));
+      if (player.photo_url) throw new Error(UI.t("Cầu thủ đã có ảnh."));
       const { path, photoUrl } = await uploadPlayerImage(player.display_name, imageFile);
       const { data, error } = await client.from("players").update({photo_url:photoUrl, photo_path:path, updated_at:new Date().toISOString()}).eq("id",playerId).eq("photo_url", "").select("id, display_name, photo_url, photo_path, created_at").single();
       if (error) { await deleteFromR2([path]).catch(console.warn); throw error; }
@@ -241,7 +322,7 @@
     // Public Viewer APIs. RLS exposes the season directory plus completed/live
     // season records; unlike the Admin bundle loader, these reads need no admin auth.
     async listViewerSeasons() {
-      if (!client) throw new Error("Chưa kết nối database.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
       const { data, error } = await client
         .from("seasons")
         .select("*")
@@ -250,8 +331,8 @@
       return data || [];
     },
     async getPublicSeasonBundle(seasonId) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!seasonId) throw new Error("Thiếu mùa giải cần tải.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!seasonId) throw new Error(UI.t("Thiếu mùa giải cần tải."));
       const requests = await Promise.all([
         client.from("seasons").select("*").eq("id", seasonId).maybeSingle(),
         client.from("season_teams").select("*").eq("season_id", seasonId).order("sort_order", { ascending: true }),
@@ -264,7 +345,7 @@
       ]);
       const failed = requests.find(result => result.error);
       if (failed) throw failed.error;
-      if (!requests[0].data) throw new Error("Mùa giải không tồn tại hoặc chưa được công khai.");
+      if (!requests[0].data) throw new Error(UI.t("Mùa giải không tồn tại hoặc chưa được công khai."));
       await hydratePlayerPhotos(requests[2].data || [], requests[5].data || []);
       return {
         season: requests[0].data,
@@ -276,14 +357,14 @@
         media: requests[6].data || [],
         goals: (requests[7].data || []).map(goal => ({
           ...goal,
-          player_name: (requests[2].data || []).find(player => player.player_id === goal.player_id)?.player_name || "Cầu thủ",
+          player_name: (requests[2].data || []).find(player => player.player_id === goal.player_id)?.player_name || UI.t("Cầu thủ"),
           player_photo_url: (requests[2].data || []).find(player => player.player_id === goal.player_id)?.photo_url || null
         }))
       };
     },
     async listSeasons() {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { data, error } = await client
         .from("seasons")
         .select("*")
@@ -292,9 +373,9 @@
       return data || [];
     },
     async deleteOngoingSeason(seasonId) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
-      if (!seasonId) throw new Error("Thiếu mã mùa giải cần xóa.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
+      if (!seasonId) throw new Error(UI.t("Thiếu mã mùa giải cần xóa."));
 
       const { data: season, error: seasonError } = await client
         .from("seasons")
@@ -302,7 +383,7 @@
         .eq("id", seasonId)
         .maybeSingle();
       if (seasonError) throw seasonError;
-      if (!season) throw new Error("Không tìm thấy mùa giải.");
+      if (!season) throw new Error(UI.t("Không tìm thấy mùa giải."));
       if (season.status !== "ongoing") {
         throw new Error("Chỉ được xóa mùa giải đang diễn ra.");
       }
@@ -332,7 +413,7 @@
         .select("id")
         .maybeSingle();
       if (deleteError) throw deleteError;
-      if (!deleted) throw new Error("Mùa giải không còn ở trạng thái đang diễn ra; không thực hiện xóa.");
+      if (!deleted) throw new Error(UI.t("Mùa giải không còn ở trạng thái đang diễn ra; không thực hiện xóa."));
 
       // Only season gallery assets are removed; shared player portraits remain.
       if (storagePaths.length) {
@@ -342,8 +423,8 @@
       return true;
     },
     async getSeasonBundle(seasonId) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
 
       const requests = await Promise.all([
         client.from("seasons").select("*").eq("id", seasonId).single(),
@@ -368,19 +449,19 @@
         media: requests[6].data || [],
         goals: (requests[7].data || []).map(goal => ({
           ...goal,
-          player_name: goal.players?.display_name || "Cầu thủ không xác định"
+          player_name: goal.players?.display_name || UI.t("Cầu thủ không xác định")
         }))
       };
     },
     async uploadSeasonAsset(file, folder) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
       if (!file || !allowedTypes.includes(file.type)) {
-        throw new Error("File ảnh không hợp lệ. Chỉ nhận JPG, PNG, WEBP hoặc GIF.");
+        throw new Error(UI.t("File ảnh không hợp lệ. Chỉ nhận JPG, PNG, WEBP hoặc GIF."));
       }
       if (file.size <= 0 || file.size > 10 * 1024 * 1024) {
-        throw new Error("Mỗi hình phải lớn hơn 0 byte và không vượt quá 10 MB.");
+        throw new Error(UI.t("Mỗi hình phải lớn hơn 0 byte và không vượt quá 10 MB."));
       }
       const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" })[file.type];
       const safeFolder = String(folder || "seasons").replace(/[^a-zA-Z0-9/_-]/g, "");
@@ -394,22 +475,22 @@
       await deleteFromR2(paths);
     },
     async saveSeason(payload) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { data, error } = await client.rpc("admin_save_season", { p_payload: payload });
       if (error) throw error;
       return data;
     },
     async saveTeamDraft(payload) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { data, error } = await client.rpc("admin_save_team_draft", { p_payload: payload });
       if (error) throw error;
       return data;
     },
     async setNewSeasonStatus(seasonId, status) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { error } = await client.rpc("admin_set_new_season_status", {
         p_season_id: seasonId,
         p_status: status
@@ -417,8 +498,8 @@
       if (error) throw error;
     },
     async updateSeasonLivestream(seasonId, url) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { error } = await client.rpc("admin_update_season_livestream", {
         p_season_id: seasonId,
         p_url: url || ""
@@ -426,8 +507,8 @@
       if (error) throw error;
     },
     async addMatchGoal(matchId, teamId, playerId) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { error } = await client.rpc("admin_add_match_goal", {
         p_match_id: matchId,
         p_team_id: teamId,
@@ -436,14 +517,14 @@
       if (error) throw error;
     },
     async removeMatchGoal(goalId) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { error } = await client.rpc("admin_remove_match_goal", { p_goal_id: goalId });
       if (error) throw error;
     },
     async completeSeasonMatch(matchId, winnerTeamId = null) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { error } = await client.rpc("admin_complete_season_match", {
         p_match_id: matchId,
         p_winner_team_id: winnerTeamId
@@ -451,8 +532,8 @@
       if (error) throw error;
     },
     async finishOngoingSeason(seasonId, bestPlayerId, bestGoalkeeperId) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { error } = await client.rpc("admin_finish_ongoing_season", {
         p_season_id: seasonId,
         p_best_player_id: bestPlayerId || null,
@@ -462,8 +543,8 @@
     },
     // Kept for compatibility with any older page code.
     async saveRules(html) {
-      if (!client) throw new Error("Chưa kết nối database.");
-      if (!(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));
       const { error } = await client
         .from("site_content")
         .upsert({ content_key: "rules", content_html: html, updated_at: new Date().toISOString() }, { onConflict: "content_key" });

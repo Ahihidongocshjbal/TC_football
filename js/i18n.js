@@ -1,6 +1,6 @@
 window.SITE_I18N = {
   vi: {
-    adminLogin:"Đăng nhập admin",bannerKicker:"THE GAME STARTS HERE",bannerTitle:"TRUECHIP FOOTBALL CHAMPIONSHIP",
+    gateTitle:"Vui lòng đăng nhập admin",gateText:"Chức năng chia team & bảng đấu chỉ dành cho quản trị viên.",gateLogin:"ĐĂNG NHẬP ADMIN",rulesIntro:"Điều lệ và những quy định áp dụng trong các trận đấu của giải.",adminLogin:"Đăng nhập admin",bannerKicker:"THE GAME STARTS HERE",bannerTitle:"TRUECHIP FOOTBALL CHAMPIONSHIP",
     season:"Mùa giải",seasonSub:"Thông tin mùa giải",
     rules:"Luật thi đấu",rulesSub:"Thể lệ & quy định",teamTab:"Chia team & bảng đấu",
     teamSub:"Randomize fairly. Play together.",welcomeEyebrow:"WELCOME TO THE CHAMPIONSHIP",
@@ -12,12 +12,12 @@ window.SITE_I18N = {
     seasonTitle:"Mùa giải",rulesTitle:"Luật thi đấu",light:"Light",dark:"Dark"
   },
   en: {
-    adminLogin:"Admin login",bannerKicker:"THE GAME STARTS HERE",bannerTitle:"TRUECHIP FOOTBALL CHAMPIONSHIP",
+    gateTitle:"Admin login required",gateText:"Team and fixture drafting is available to administrators only.",gateLogin:"ADMIN LOGIN",rulesIntro:"Rules and regulations governing tournament matches.",adminLogin:"Admin login",bannerKicker:"THE GAME STARTS HERE",bannerTitle:"TRUECHIP FOOTBALL CHAMPIONSHIP",
     season:"Season",seasonSub:"Season information",
     rules:"Competition rules",rulesSub:"Rules & regulations",teamTab:"Team & fixture draft",
     teamSub:"Randomize fairly. Play together.",welcomeEyebrow:"WELCOME TO THE CHAMPIONSHIP",
-    welcomeTitle:"One season. One goal. One champion.",
-    welcomeText:"Where teamwork, competition, and the passion for football come together.",
+    welcomeTitle:"Pitch legends. Fierce showdowns. And a trophy waiting for its champion.",
+    welcomeText:"Where Truechip football masters gather: skills may be unpredictable, but the competitive spirit never dies. Everyone fights for honour, glory and a championship trophy that has never existed — with a billion-dong prize paid in applause and a few medals reused over several seasons!",
     backHome:"Back to homepage",comingSoonEyebrow:"COMING SOON",
     comingSoonText:"This section will be developed in a future update.",
     toolActive:"MATCHDAY TOOLKIT",
@@ -31,7 +31,7 @@ window.applySiteLanguage = function(lang){
   document.documentElement.lang = window.siteLang;
   document.querySelectorAll('[data-i18n="footerTagline"]').forEach(el=>el.remove());
   document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=siteT(el.dataset.i18n)});
-  document.getElementById("languageFlag").textContent=window.siteLang==="vi"?"🇻🇳":"🇬🇧";
+  
   document.getElementById("languageCode").textContent=window.siteLang==="vi"?"VIE":"ENG";
   document.querySelectorAll(".language-option").forEach(el=>el.classList.toggle("selected",el.dataset.lang===window.siteLang));
   const frame=document.getElementById("teamFrame");

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101923"><title>Admin | Truechip Football Championship</title><link rel="stylesheet" href="../css/main.css"><link rel="stylesheet" href="./admin.css"><link rel="stylesheet" href="./seasons.css"></head>
 <body data-theme="dark" class="admin-page"><main class="admin-shell">
-<header class="admin-top"><a class="brand" href="../index.html"><img src="../images/homepage/truechip_logo.png" class="brand-logo" alt=""><span class="brand-copy"><strong>TRUECHIP FOOTBALL</strong><small>ADMINISTRATION</small></span></a><a class="back-link" href="../index.html">← Về website</a></header>
+<header class="admin-top"><a class="brand" href="../index.html"><img src="../images/homepage/truechip_logo.png" class="brand-logo" alt=""><span class="brand-copy"><strong>TRUECHIP FOOTBALL</strong><small>ADMINISTRATION</small></span></a><a class="back-link" href="../index.html">← Về website</a><label class="admin-language">Language / Ngôn ngữ <select id="adminLanguage"><option value="vi">VIE</option><option value="en">ENG</option></select></label></header>
 <section class="login-panel auth-loading" id="authLoading" aria-live="polite">
 <div class="admin-mark">⚙️</div><p class="section-eyebrow">SECURE SESSION</p><h1>Đang mở Admin</h1><p class="muted">Đang kiểm tra phiên quản trị...</p>
 </section>
@@ -15,7 +15,7 @@
     <strong>Markdown Editor</strong>
     <span>Chỉnh sửa văn bản gốc ở bên trái, xem kết quả ngay bên phải.</span>
   </div>
-  <div class="markdown-toolbar-actions">
+  <div class="markdown-toolbar-actions"><label>Language / Ngôn ngữ <select id="rulesInputLanguage"><option value="vi">VIE</option><option value="en">ENG</option></select></label>
     <button type="button" class="admin-secondary" id="reloadRulesButton">↻ Tải lại</button>
     <button type="button" class="admin-secondary" id="downloadRulesButton">↓ Tải file .md</button>
   </div>
@@ -159,7 +159,7 @@
           <label class="season-field">Ngày kết thúc
             <input id="seasonEndDate" type="date">
           </label>
-          <label class="season-field">Địa điểm
+          <label class="season-field">Ngôn ngữ nội dung <select id="seasonInputLanguage"><option value="vi">VIE</option><option value="en">ENG</option></select></label><label class="season-field">Địa điểm
             <input id="seasonVenue" type="text" maxlength="180" placeholder="Tên sân / địa điểm">
           </label>
           <label class="season-field season-field-wide">Địa chỉ địa điểm (nếu có)
@@ -336,9 +336,10 @@
 
 <section class="admin-card overview-card" id="overviewPanel">
 <h2>Các chức năng quản trị</h2>
+<div class="overview-item"><span>🌐</span><div><b>Dịch nội dung cũ / thử lại bản dịch</b><p class="muted">Chỉ dịch nội dung còn thiếu hoặc đã thay đổi. Không sửa kết quả giải đấu.</p></div><button type="button" class="admin-secondary" id="translateExistingButton">Dịch ngay</button></div><p id="translationProgress" role="status" class="form-message"></p>
 <div class="overview-item"><span>📜</span><div><b>Luật thi đấu</b><p class="muted">Chỉnh sửa nội dung luật và lưu lại trên website.</p></div><button type="button" class="admin-secondary" id="openRulesEditor">Chỉnh sửa →</button></div>
 <div class="overview-item"><span>⚽</span><div><b>Chia team & bảng đấu</b><p class="muted">Chỉ admin được mở từ website.</p></div><span class="tag-ready">Đã có sẵn</span></div>
 <div class="overview-item"><span>🏆</span><div><b>Mùa giải</b><p class="muted">Quản lý dữ liệu mùa giải và danh mục cầu thủ.</p></div><button type="button" class="admin-secondary" id="openSeasonsManager">Chỉnh sửa →</button></div>
 </section>
 </section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script><script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script><script src="https://cdn.jsdelivr.net/npm/turndown@7.2.0/dist/turndown.js"></script><script src="../js/supabase-config.js"></script><script src="../js/media-config.js"></script><script src="../js/backend.js"></script><script src="./seasons.js"></script><script src="./admin.js"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script><script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script><script src="https://cdn.jsdelivr.net/npm/turndown@7.2.0/dist/turndown.js"></script><script src="../js/supabase-config.js"></script><script src="../js/media-config.js"></script><script src="../js/content-i18n.js"></script><script src="../js/ui-i18n.js"></script><script src="../js/backend.js"></script><script>document.documentElement.lang=TFCContent.lang();UI.staticText(document.body);</script><script src="./seasons.js"></script><script src="./admin.js"></script></body></html>
