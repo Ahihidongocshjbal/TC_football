@@ -32,6 +32,18 @@ jobs:
           };
           EOF
 
+      - name: Inject media (R2/CDN) config
+        env:
+          WORKER_URL: ${{ secrets.WORKER_URL }}
+          R2_PUBLIC_BASE: ${{ secrets.R2_PUBLIC_BASE }}
+        run: |
+          cat > js/media-config.js <<EOF
+          window.TFC_MEDIA_CONFIG = {
+            workerUrl: "${WORKER_URL}",
+            publicBase: "${R2_PUBLIC_BASE}"
+          };
+          EOF
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

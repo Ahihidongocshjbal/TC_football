@@ -4,6 +4,32 @@
   let client = null;
   if (configured && window.supabase?.createClient) client = window.supabase.createClient(cfg.url, cfg.anonKey);
 
+  const mediaCfg = window.TFC_MEDIA_CONFIG || {};
+  async function uploadToR2(path, file) {
+    const { data: sessionData } = await client.auth.getSession();
+    const token = sessionData?.session?.access_token;
+    if (!token) throw new Error("Phiên đăng nhập không có quyền admin.");
+    const resp = await fetch(`${mediaCfg.workerUrl}/upload/${path.split("/").map(encodeURIComponent).join("/")}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type },
+      body: file
+    });
+    if (!resp.ok) throw new Error("Không upload được ảnh lên CDN.");
+    return resp.json();
+  }
+  async function deleteFromR2(paths) {
+    if (!Array.isArray(paths) || !paths.length) return;
+    const { data: sessionData } = await client.auth.getSession();
+    const token = sessionData?.session?.access_token;
+    if (!token) return;
+    const resp = await fetch(`${mediaCfg.workerUrl}/object`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ paths })
+    });
+    if (!resp.ok) console.warn("Không xóa được ảnh trên CDN:", await resp.text().catch(() => ""));
+  }
+
   // Username is mapped to a non-deliverable internal auth email. The password is
   // verified by Supabase Auth and is never stored in website source code.
   const usernameToEmail = username => `${String(username || "").trim().toLowerCase()}@admin.example.com`;
@@ -156,15 +182,9 @@
       const unique = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
       const path = `players/${unique}/${safeName}.${extensionByType[imageFile.type]}`;
 
-      const { error: uploadError } = await client.storage
-        .from("season-media")
-        .upload(path, imageFile, { upsert: false, contentType: imageFile.type });
-      if (uploadError) throw uploadError;
-
-      const { data: publicData } = client.storage.from("season-media").getPublicUrl(path);
-      const photoUrl = publicData?.publicUrl;
+      const { url: photoUrl } = await uploadToR2(path, imageFile);
       if (!photoUrl) {
-        await client.storage.from("season-media").remove([path]);
+        await deleteFromR2([path]);
         throw new Error("Không tạo được URL công khai cho hình cầu thủ.");
       }
 
@@ -179,7 +199,7 @@
         .single();
 
       if (error) {
-        await client.storage.from("season-media").remove([path]);
+        await deleteFromR2([path]);
         if (error.code === "23505") {
           throw new Error(`Cầu thủ "${name}" đã tồn tại trong database (trùng tên).`);
         }
@@ -261,19 +281,12 @@
         .eq("season_id", seasonId);
       if (mediaError) throw mediaError;
 
-      const storageMarker = "/storage/v1/object/public/season-media/";
+      const storagePrefix = `${mediaCfg.publicBase}/`;
       const storagePaths = [...new Set((mediaRows || [])
         .flatMap(row => [row.media_url, row.thumbnail_url])
         .map(value => {
-          if (!value) return null;
-          try {
-            const parsed = new URL(value);
-            const markerIndex = parsed.pathname.indexOf(storageMarker);
-            if (markerIndex < 0) return null;
-            return decodeURIComponent(parsed.pathname.slice(markerIndex + storageMarker.length));
-          } catch {
-            return null;
-          }
+          if (!value || !value.startsWith(storagePrefix)) return null;
+          return decodeURIComponent(value.slice(storagePrefix.length));
         })
         .filter(Boolean))];
 
@@ -291,10 +304,7 @@
 
       // Only season gallery assets are removed; shared player portraits remain.
       if (storagePaths.length) {
-        const { error: storageError } = await client.storage
-          .from("season-media")
-          .remove(storagePaths);
-        if (storageError) console.warn("Đã xóa mùa giải khỏi database nhưng chưa dọn hết ảnh trên Storage:", storageError);
+        await deleteFromR2(storagePaths);
       }
 
       return true;
@@ -343,16 +353,12 @@
       const safeFolder = String(folder || "seasons").replace(/[^a-zA-Z0-9/_-]/g, "");
       const unique = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
       const path = `${safeFolder}/${unique}.${extension}`;
-      const { error } = await client.storage.from("season-media")
-        .upload(path, file, { upsert: false, contentType: file.type });
-      if (error) throw error;
-      const { data } = client.storage.from("season-media").getPublicUrl(path);
-      return { path, url: data.publicUrl };
+      const { path: savedPath, url } = await uploadToR2(path, file);
+      return { path: savedPath, url };
     },
     async removeSeasonAssets(paths) {
       if (!client || !Array.isArray(paths) || !paths.length) return;
-      const { error } = await client.storage.from("season-media").remove(paths);
-      if (error) console.warn("Không xóa được ảnh tạm trên Storage:", error);
+      await deleteFromR2(paths);
     },
     async saveSeason(payload) {
       if (!client) throw new Error("Chưa kết nối database.");

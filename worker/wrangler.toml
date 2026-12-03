@@ -1,0 +1,12 @@
+name = "tcfootball-media"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "season-media"
+
+[vars]
+SUPABASE_URL = "https://wyvebldkuvrkokjkkksw.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_aEqTfCt-0qCGCGtsWczh9Q_RwvFobQu"
+R2_PUBLIC_BASE = "https://REPLACE_WITH_YOUR_R2_PUBLIC_URL"
