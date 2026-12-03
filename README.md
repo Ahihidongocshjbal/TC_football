@@ -70,3 +70,8 @@ Deploy the updated project files from this ZIP. In particular, keep these files 
 - `supabase/player_overall_migration.sql`
 
 Team Draft's randomization, draft backup/restore, team confirmation, fixture generation and database RPC calls are intentionally unchanged. The only Team Draft behavior changes are the embedded Admin access gate and the shared profile popup for player names.
+
+
+## OBS data export
+
+See [`BROADCAST_EXPORT.md`](BROADCAST_EXPORT.md) for the two one-click ZIP export buttons: one in Team Draft and one directly below the team/member list on a configured upcoming/ongoing season viewer page. The ZIP contains only teams, rosters, player portraits and match fixtures. No Supabase SQL migration is required.

@@ -293,3 +293,18 @@ body:not(.is-home) .ongoing-season-float{display:none!important}
   .ongoing-season-button-label{font-size:10px}
   .season-view .season-table{min-width:590px}
 }
+
+
+/* One-click export for the upcoming/live season roster, placed directly below team members. */
+.season-export-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.season-export-copy{min-width:0;flex:1 1 260px}
+.season-export-copy h2{margin:0 0 5px;color:var(--text);font-size:12px;font-weight:900;letter-spacing:.35px}
+.season-export-copy p{margin:0;color:var(--muted);font-size:10px;line-height:1.55}
+.season-export-button{flex:0 0 auto;min-height:40px;padding:0 16px;border:1px solid var(--accent-strong);border-radius:0;background:var(--accent-strong);color:#fff;font:inherit;font-size:11px;font-weight:850;cursor:pointer;transition:filter .16s,transform .16s}
+.season-export-button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.season-export-button:disabled{opacity:.55;cursor:not-allowed}
+.season-export-message{flex:1 0 100%;min-height:0;margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.season-export-message:empty{display:none}
+.season-export-message.is-error{color:#d95757}
+.season-export-message.is-success{color:#27875d}
+@media(max-width:520px){.season-export-panel{align-items:stretch}.season-export-button{width:100%}}

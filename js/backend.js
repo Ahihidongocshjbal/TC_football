@@ -51,16 +51,31 @@
   }
 
   async function hydratePlayerPhotos(players, awards) {
-    const missing = [...players, ...awards].filter(row => !row.photo_url && row.player_id);
-    const ids = [...new Set(missing.map(row => row.player_id))];
+    // Season roster rows may already contain photo_url but omit photo_path.
+    // OBS export needs photo_path as well so the Worker can fetch R2 objects
+    // without relying on browser CORS for the public CDN domain.
+    const needsLookup = [...players, ...awards].filter(row =>
+      row.player_id && (!row.photo_url || !row.photo_path)
+    );
+    const ids = [...new Set(needsLookup.map(row => row.player_id))];
     if (!ids.length) return;
     // Existing RLS permits published roster photos and admin reads.
     try {
-      const {data, error} = await client.from("players").select("id, photo_url").in("id", ids);
+      const {data, error} = await client
+        .from("players")
+        .select("id, photo_url, photo_path")
+        .in("id", ids);
       if (error) throw error;
-      const photos = new Map((data || []).map(row => [row.id, row.photo_url]));
-      for (const row of missing) if (photos.get(row.player_id)) row.photo_url = photos.get(row.player_id);
-    } catch (error) { console.warn("Could not refresh player photos", error); }
+      const profiles = new Map((data || []).map(row => [String(row.id), row]));
+      for (const row of needsLookup) {
+        const profile = profiles.get(String(row.player_id));
+        if (!profile) continue;
+        if (!row.photo_url && profile.photo_url) row.photo_url = profile.photo_url;
+        if (!row.photo_path && profile.photo_path) row.photo_path = profile.photo_path;
+      }
+    } catch (error) {
+      console.warn("Could not refresh player photo URLs/paths:", error);
+    }
   }
 
   // Username is mapped to a non-deliverable internal auth email. The password is

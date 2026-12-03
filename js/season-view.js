@@ -17,6 +17,7 @@
   let homeLoading = false;
   let homeVisible = false;
   let homeSeasons = [];
+  let exportBusy = false;
 
   const TEXT = {
     vi: {
@@ -37,7 +38,14 @@
       live: "LIVE", scheduled: "Sắp diễn ra", inProgress: "Đang thi đấu", finished: "Đã kết thúc", postponed: "Hoãn", cancelledMatch: "Đã hủy",
       goals: "bàn", downloadOriginal: "Mở / tải ảnh gốc", noGallery: "Chưa có hình ảnh mùa giải.", viewMap: "Google Maps",
       noInfo: "Chưa có thông tin được cập nhật.", seasonProgress: "TIẾN ĐỘ MÙA GIẢI", refresh: "Dữ liệu tự cập nhật mỗi 10 giây",
-      homeSeasonSoon: "Sắp diễn ra", homeSeasonLive: "Đang diễn ra"
+      homeSeasonSoon: "Sắp diễn ra", homeSeasonLive: "Đang diễn ra",
+      exportObsTitle: "XUẤT DỮ LIỆU CHO OBS",
+      exportObsHint: "Tải danh sách đội, thành viên, ảnh cầu thủ và lịch thi đấu của mùa giải này.",
+      exportObsButton: "↓ Xuất dữ liệu OBS", exportObsBusy: "Đang chuẩn bị file...",
+      exportObsPreparing: "Đang đóng gói danh sách đội và ảnh cầu thủ...",
+      exportObsSuccess: "Đã xuất {file}: {teams} đội, {players} cầu thủ, {matches} trận, {photos} ảnh.",
+      exportObsPartial: "Đã xuất {file}, nhưng có {failed} ảnh chưa tải được: {names}.",
+      exportObsError: "Không thể xuất dữ liệu: "
     },
     en: {
       championship: "TRUECHIP FOOTBALL CHAMPIONSHIP", seasons: "SEASONS", loading: "Loading seasons...",
@@ -57,7 +65,14 @@
       live: "LIVE", scheduled: "Upcoming", inProgress: "In progress", finished: "Completed", postponed: "Postponed", cancelledMatch: "Cancelled",
       goals: "goals", downloadOriginal: "Open / download original", noGallery: "No season photos available.", viewMap: "Google Maps",
       noInfo: "No information has been added yet.", seasonProgress: "SEASON PROGRESS", refresh: "Data refreshes automatically every 10 seconds",
-      homeSeasonSoon: "Coming soon", homeSeasonLive: "Live now"
+      homeSeasonSoon: "Coming soon", homeSeasonLive: "Live now",
+      exportObsTitle: "EXPORT DATA FOR OBS",
+      exportObsHint: "Download this season’s teams, rosters, player photos and match fixtures.",
+      exportObsButton: "↓ Export OBS data", exportObsBusy: "Preparing file...",
+      exportObsPreparing: "Packaging teams and player photos...",
+      exportObsSuccess: "Exported {file}: {teams} teams, {players} players, {matches} matches, {photos} photos.",
+      exportObsPartial: "Exported {file}, but {failed} photos could not be downloaded: {names}.",
+      exportObsError: "Could not export data: "
     }
   };
   const fixed = value => TFCContent.fixed(value,language);
@@ -212,6 +227,18 @@
         </article>`;
       }).join("")}
     </div></section>`;
+  }
+
+  function renderSeasonExport(bundle) {
+    if (!bundle.teams?.length || !bundle.matches?.length) return "";
+    const hasCompleteRosters = bundle.teams.length >= 2 && bundle.teams.every(team =>
+      (bundle.players || []).some(player => String(player.team_id) === String(team.id) && player.player_id)
+    );
+    return `<section class="season-panel season-export-panel" data-season-export-panel>
+      <div class="season-export-copy"><h2>${esc(t("exportObsTitle"))}</h2><p>${esc(t("exportObsHint"))}</p></div>
+      <button type="button" class="season-export-button" data-export-season="${esc(bundle.season.id)}" ${!hasCompleteRosters || exportBusy ? "disabled" : ""}>↓ ${esc(t("exportObsButton").replace(/^↓\s*/, ""))}</button>
+      <p class="season-export-message" data-export-message role="status" aria-live="polite"></p>
+    </section>`;
   }
 
   function renderStandings(bundle, compact=false) {
@@ -369,6 +396,7 @@
       html += renderCountdown(startDate);
       html += info;
       html += renderTeams(bundle);
+      html += renderSeasonExport(bundle);
       html += renderMatches(bundle, false, true);
       return html;
     }
@@ -552,10 +580,95 @@
     renderSeasonList();
     refreshSelected(false);
   }
+  root.addEventListener("click", handleSeasonExport);
   $("seasonList").addEventListener("click", event => {
     const button = event.target.closest("[data-season-id]");
     if (button) selectSeason(button.dataset.seasonId);
   });
+
+  async function handleSeasonExport(event) {
+    const button = event.target.closest("[data-export-season]");
+    if (!button || exportBusy) return;
+    const bundle = selectedBundle;
+    if (!bundle || String(bundle.season.id) !== String(button.dataset.exportSeason)) return;
+    const panel = button.closest("[data-season-export-panel]");
+    const message = panel?.querySelector("[data-export-message]");
+    if (!window.TFCBroadcastExport || !window.JSZip) {
+      if (message) message.textContent = t("exportObsError") + "ZIP library is unavailable. Reload the page and try again.";
+      return;
+    }
+
+    exportBusy = true;
+    button.disabled = true;
+    button.textContent = t("exportObsBusy");
+    if (message) message.textContent = t("exportObsPreparing");
+    try {
+      const playersByTeam = new Map();
+      (bundle.players || []).forEach(player => {
+        if (!player.team_id || !player.player_id) return;
+        if (!playersByTeam.has(String(player.team_id))) playersByTeam.set(String(player.team_id), []);
+        playersByTeam.get(String(player.team_id)).push({
+          id: player.player_id,
+          name: player.player_name || "",
+          photo_url: player.photo_url || null,
+          photo_path: player.photo_path || null
+        });
+      });
+      const teams = (bundle.teams || []).map(team => ({
+        id: team.id,
+        name: team.team_name,
+        group_name: team.group_name || null,
+        players: playersByTeam.get(String(team.id)) || []
+      }));
+      const matches = [...(bundle.matches || [])].sort((a, b) =>
+        (Number(a.sort_order) - Number(b.sort_order)) ||
+        ((Number(a.match_number) || 999999) - (Number(b.match_number) || 999999))
+      ).map(match => ({
+        match_number: match.match_number,
+        round_name: match.round_name,
+        stage_type: match.stage_type,
+        group_name: match.group_name,
+        round_number: match.round_number,
+        match_date: match.match_date,
+        home_team_id: match.home_team_id,
+        home_qualifier: match.home_qualifier,
+        away_team_id: match.away_team_id,
+        away_qualifier: match.away_qualifier
+      }));
+
+      const result = await window.TFCBroadcastExport.download(
+        { season: bundle.season, teams, matches },
+        { onProgress: progress => {
+          if (message) message.textContent = `${t("exportObsPreparing")} ${progress.completed}/${progress.total}${progress.name ? ` · ${progress.name}` : ""}`;
+        }}
+      );
+      const failed = result.failedPhotos || [];
+      if (message) {
+        const template = failed.length ? t("exportObsPartial") : t("exportObsSuccess");
+        message.textContent = template
+          .replace("{file}", result.fileName)
+          .replace("{teams}", result.teamCount)
+          .replace("{players}", result.playerCount)
+          .replace("{matches}", result.matchCount)
+          .replace("{photos}", result.photoCount)
+          .replace("{failed}", failed.length)
+          .replace("{names}", failed.map(item => `${item.name} (${item.error})`).join("; "));
+        message.classList.toggle("is-error", failed.length > 0);
+        message.classList.toggle("is-success", failed.length === 0);
+      }
+    } catch (error) {
+      if (message) {
+        message.textContent = t("exportObsError") + (error?.message || String(error));
+        message.classList.add("is-error");
+      }
+    } finally {
+      exportBusy = false;
+      if (button.isConnected) {
+        button.disabled = false;
+        button.textContent = t("exportObsButton");
+      }
+    }
+  }
 
   function setLanguage(lang) {
     language = lang === "en" ? "en" : "vi";

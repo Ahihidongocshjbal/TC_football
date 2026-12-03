@@ -163,7 +163,7 @@ body[data-theme="light"] .workflow-save-row{background:#edf8f2}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./js/supabase-config.js"></script><script src="./js/media-config.js"></script><script src="./js/content-i18n.js"></script><script src="./js/ui-i18n.js"></script><script src="./js/backend.js"></script>
+<script src="./js/supabase-config.js"></script><script src="./js/media-config.js"></script><script src="./js/content-i18n.js"></script><script src="./js/ui-i18n.js"></script><script src="./js/backend.js"></script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script src="./js/broadcast-export.js"></script>
 <script>
 const embeddedAdminContext = (() => {
   if (new URLSearchParams(location.search).get("embedded") !== "1" || window.top === window) return false;
@@ -238,7 +238,16 @@ window.addEventListener("DOMContentLoaded", async () => {
     <div class="team"><div class="team-head"><strong>TEAM 2</strong><span class="power">—</span></div><div class="empty" data-i18n="noPlayer">Chưa có cầu thủ</div></div>
     <div class="team"><div class="team-head"><strong>TEAM 3</strong><span class="power">—</span></div><div class="empty" data-i18n="noPlayer">Chưa có cầu thủ</div></div>
     <div class="team"><div class="team-head"><strong>TEAM 4</strong><span class="power">—</span></div><div class="empty" data-i18n="noPlayer">Chưa có cầu thủ</div></div>
-  </div><div class="sub" id="reserveInfo" style="margin-top:10px"></div></div>
+  </div><div class="sub" id="reserveInfo" style="margin-top:10px"></div>
+  <div class="draft-export-row" id="draftObsExportRow" hidden>
+    <div>
+      <strong data-i18n="exportObsTitle">Xuất dữ liệu cho OBS</strong>
+      <p class="sub" data-i18n="exportObsSub">Đóng gói danh sách đội, thành viên, ảnh cầu thủ và lịch thi đấu thành một file ZIP.</p>
+    </div>
+    <button class="primary" id="draftObsExportButton" type="button" disabled data-i18n="exportObsButton">↓ Xuất dữ liệu OBS</button>
+  </div>
+  <p class="workflow-message" id="draftObsExportMessage" role="status" aria-live="polite"></p>
+  </div>
 </section>
 </div>
 
@@ -338,6 +347,12 @@ window.addEventListener("DOMContentLoaded", async () => {
 </section>
 
 
+<style id="draft-obs-export-styles">
+.draft-export-row{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-top:16px;padding:15px 16px;border:1px solid rgba(72,189,139,.38);border-radius:0;background:rgba(17,39,31,.72)}
+.draft-export-row p{margin:4px 0 0}
+.draft-export-row button{flex:0 0 auto}
+@media(max-width:640px){.draft-export-row{align-items:stretch;flex-direction:column}.draft-export-row button{width:100%}}
+</style>
 <style id="draft-missing-player-panel-styles">
 .missing-player-panel{margin-top:14px;padding:16px;border:1px solid rgba(255,190,90,.35);border-radius:0;background:rgba(255,170,60,.055)}
 .missing-player-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -382,6 +397,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 const TEAM_DRAFT_I18N = {
  vi: {
   toolEyebrow:"MATCHDAY TOOLKIT",toolTitle:"Chia team & chia bảng đấu",toolSubtitle:"No Mercy. Just Victory.",
+  exportObsTitle:"Xuất dữ liệu cho OBS",exportObsSub:"Đóng gói danh sách đội, thành viên, ảnh cầu thủ và lịch thi đấu thành một file ZIP.",exportObsButton:"↓ Xuất dữ liệu OBS",exportObsBusy:"Đang xuất dữ liệu...",
   rosterTitle:"01. Danh sách cầu thủ",rosterSub:"Mỗi dòng là một người. Có thể dán danh sách nhiều dòng.",
   tierS:"S tier",tierA:"A tier",tierPlay:"Biết đá tier",tierTank:"Tanker tier",tierGift:"Quà tặng cs tier",tierGk:"Thủ môn",
   tierLabelS:"S TIER",tierLabelA:"A TIER",tierLabelPlay:"BIẾT ĐÁ",tierLabelTank:"TANKER",tierLabelGift:"QUÀ TẶNG CS",tierLabelGk:"THỦ MÔN",
@@ -454,6 +470,7 @@ const TEAM_DRAFT_I18N = {
  },
  en: {
   toolEyebrow:"MATCHDAY TOOLKIT",toolTitle:"Team & Fixture Draft",toolSubtitle:"No Mercy. Just Victory.",
+  exportObsTitle:"Export OBS data",exportObsSub:"Package teams, rosters, player photos and fixtures into one ZIP file.",exportObsButton:"↓ Export OBS data",exportObsBusy:"Exporting data...",
   rosterTitle:"01. Player roster",rosterSub:"One player per line. You can paste a multi-line list.",
   tierS:"S tier",tierA:"A tier",tierPlay:"Skilled tier",tierTank:"Tanker tier",tierGift:"Beginner tier",tierGk:"Goalkeepers",
   tierLabelS:"S TIER",tierLabelA:"A TIER",tierLabelPlay:"SKILLED",tierLabelTank:"TANKER",tierLabelGift:"BEGINNER",tierLabelGk:"GOALKEEPERS",
@@ -763,6 +780,7 @@ let draftGroups = { A: [], B: [] };
 let draftFixtures = [];
 let draftSelectedFormat = DRAFT_FORMAT_LEAGUE;
 let draftSaveBusy = false;
+let draftExportBusy = false;
 let draftMissingPlayerNames = [];
 let draftAmbiguousPlayerNames = [];
 let draftCreatingPlayer = false;
@@ -957,6 +975,7 @@ function renderDraftWorkflow() {
   if (!panel) return;
   if (!state || !state.done) {
     panel.hidden = true;
+    updateDraftObsExportButton();
     return;
   }
   panel.hidden = false;
@@ -974,6 +993,7 @@ function renderDraftWorkflow() {
     $("draftGroupsSection").hidden = true;
     $("draftFixturesSection").hidden = true;
     $("saveDraftToSeasonBtn").disabled = true;
+    updateDraftObsExportButton();
     return;
   }
 
@@ -1014,6 +1034,7 @@ function renderDraftWorkflow() {
     !hasFixtures || !draftOngoingSeasons.length || !seasonFormatMatches ||
     !playerCatalogValid || draftSaveBusy;
   updateMissingPlayerButton();
+  updateDraftObsExportButton();
 }
 
 function renderDraftGroups() {
@@ -1644,6 +1665,101 @@ function getDraftPlayerMap() {
   return mappedTeams;
 }
 
+function updateDraftObsExportButton() {
+  const row = $("draftObsExportRow");
+  const button = $("draftObsExportButton");
+  if (!row || !button) return;
+  const hasCompleteDraft = !!state?.done && draftConfirmedTeams &&
+    draftFixtures.some(item => !item.stageHeader);
+  row.hidden = !hasCompleteDraft;
+  if (!hasCompleteDraft) {
+    button.disabled = true;
+    return;
+  }
+
+  let valid = draftCatalogLoaded && !!getSelectedDraftSeason() &&
+    updateDraftSeasonFormatCompatibility() && !draftSaveBusy && !draftExportBusy;
+  if (valid) {
+    try { getDraftPlayerMap(); }
+    catch (_) { valid = false; }
+  }
+  button.disabled = !valid || draftExportBusy;
+}
+
+async function exportDraftForObs() {
+  if (draftExportBusy) return;
+  const button = $("draftObsExportButton");
+  try {
+    if (!state?.done || !draftConfirmedTeams || !draftFixtures.some(item => !item.stageHeader)) {
+      throw new Error(UI.t("Hãy hoàn tất chia đội, chia bảng và tạo lịch thi đấu trước."));
+    }
+    const season = getSelectedDraftSeason();
+    if (!season) throw new Error(UI.t("Hãy chọn mùa giải cần xuất dữ liệu."));
+    if (!updateDraftSeasonFormatCompatibility()) {
+      throw new Error(UI.t("Thể thức chia đội chưa khớp với mùa giải đã chọn."));
+    }
+
+    const mappedTeams = getDraftPlayerMap();
+    const profileById = new Map(draftCatalogPlayers.map(player => [String(player.id), player]));
+    const teams = mappedTeams.map((team, index) => ({
+      id: team.key,
+      name: team.name,
+      group_name: team.group_name,
+      players: team.players.map((member, playerIndex) => {
+        const profile = profileById.get(String(member.player_id));
+        const draftMember = state.teams[index].players[playerIndex];
+        if (!profile) throw new Error(UI.msg`Không tìm thấy hồ sơ cầu thủ ${draftMember?.name || member.player_id} trong database.`);
+        return {
+          id: profile.id,
+          name: profile.display_name,
+          photo_url: profile.photo_url || null,
+          photo_path: profile.photo_path || null
+        };
+      })
+    }));
+    const matches = draftFixtures.filter(item => !item.stageHeader).map((match, index) => ({
+      match_number: index + 1,
+      round_name: match.roundName || null,
+      stage_type: match.stageType || null,
+      group_name: match.groupName || null,
+      round_number: match.roundNumber || null,
+      home_team_id: match.homeKey || null,
+      homeTeam: match.homeTeam || null,
+      homeQualifier: match.homeQualifier || null,
+      homeQualifierCode: match.homeQualifierCode || null,
+      away_team_id: match.awayKey || null,
+      awayTeam: match.awayTeam || null,
+      awayQualifier: match.awayQualifier || null,
+      awayQualifierCode: match.awayQualifierCode || null
+    }));
+
+    draftExportBusy = true;
+    button.disabled = true;
+    button.textContent = tdT("exportObsBusy");
+    draftSetMessage("draftObsExportMessage", UI.t("Đang chuẩn bị dữ liệu và tải ảnh cầu thủ..."));
+    const result = await window.TFCBroadcastExport.download(
+      { season, teams, matches },
+      { onProgress: progress => {
+        draftSetMessage("draftObsExportMessage",
+          UI.msg`Đang tải ảnh cầu thủ: ${progress.completed}/${progress.total}${progress.name ? ` · ${progress.name}` : ""}`);
+      }}
+    );
+    const failed = result.failedPhotos || [];
+    draftSetMessage("draftObsExportMessage",
+      failed.length
+        ? UI.msg`Đã tải ${result.fileName}. Có ${failed.length}/${result.playerCount} ảnh chưa tải được: ${failed.map(item => `${item.name}: ${item.error}`).join("; ")}.`
+        : UI.msg`Đã xuất ${result.fileName}: ${result.teamCount} đội, ${result.playerCount} cầu thủ, ${result.matchCount} trận và ${result.photoCount} ảnh.`,
+      failed.length ? "error" : "success");
+  } catch (error) {
+    draftSetMessage("draftObsExportMessage", error.message || String(error), "error");
+  } finally {
+    draftExportBusy = false;
+    button.disabled = false;
+    button.textContent = tdT("exportObsButton");
+    updateDraftObsExportButton();
+  }
+}
+
 async function saveDraftToSelectedSeason() {
   if (draftSaveBusy) return;
   if (state?.teams) ensureDraftTeamKeys(state.teams);
@@ -1737,6 +1853,7 @@ $("draftFormat").addEventListener("change", () => {
 $("randomizeGroupsBtn").addEventListener("click", randomizeDraftGroups);
 $("randomizeFixturesBtn").addEventListener("click", generateDraftFixtures);
 $("saveDraftToSeasonBtn").addEventListener("click", saveDraftToSelectedSeason);
+$("draftObsExportButton").addEventListener("click", exportDraftForObs);
 $("draftMissingPlayerList").addEventListener("click", event => {
   const button = event.target.closest("[data-create-missing-player]");
   if (!button) return;
@@ -1807,6 +1924,7 @@ $("draftSeasonSelect").addEventListener("change", () => {
   pendingDraftSeason = $("draftSeasonSelect").value;
   draftSetMessage("draftSaveMessage", "");
   if (draftConfirmedTeams && state?.done) renderDraftWorkflow();
+  else updateDraftObsExportButton();
 });
 // Local draft storage contains roster data only, never auth tokens or image files.
 const DRAFT_STORAGE_KEY = "tfc-team-draft-v1";

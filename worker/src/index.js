@@ -4,7 +4,7 @@ const MAX_SIZE = 10 * 1024 * 1024;
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin || "*",
-    "Access-Control-Allow-Methods": "PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, PUT, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400"
   };
@@ -68,6 +68,61 @@ export default {
 
       await env.BUCKET.put(path, request.body, { httpMetadata: { contentType } });
       return json({ path, url: `${env.R2_PUBLIC_BASE}/${path}` }, 200, origin);
+    }
+
+    // Public season pages may export portraits already visible on the public roster.
+    // Restrict this unauthenticated read-only proxy to the public players/ prefix.
+    if (request.method === "GET" && url.pathname.startsWith("/public-player/")) {
+      let path = "";
+      try {
+        path = decodeURIComponent(url.pathname.slice("/public-player/".length));
+      } catch (_) {
+        return json({ error: "invalid path" }, 400, origin);
+      }
+      if (!path.startsWith("players/") || path.includes("..") || path.includes("\\")) {
+        return json({ error: "invalid player image path" }, 400, origin);
+      }
+      const object = await env.BUCKET.get(path);
+      if (!object) return json({ error: "image not found" }, 404, origin);
+      return new Response(object.body, {
+        status: 200,
+        headers: {
+          ...corsHeaders(origin),
+          "Content-Type": object.httpMetadata?.contentType || "application/octet-stream",
+          "Cache-Control": "public, max-age=3600",
+          "X-Content-Type-Options": "nosniff"
+        }
+      });
+    }
+
+    if (request.method === "GET" && url.pathname.startsWith("/download/")) {
+      const auth = await requireAdmin(request, env);
+      if (!auth.ok) return json({ error: "unauthorized" }, auth.status, origin);
+
+      let path = "";
+      try {
+        path = decodeURIComponent(url.pathname.slice("/download/".length));
+      } catch (_) {
+        return json({ error: "invalid path" }, 400, origin);
+      }
+      // The export feature only needs shared player portraits. Do not expose
+      // season galleries or arbitrary R2 objects through this endpoint.
+      if (!path.startsWith("players/") || path.includes("..") || path.includes("\\")) {
+        return json({ error: "invalid player image path" }, 400, origin);
+      }
+
+      const object = await env.BUCKET.get(path);
+      if (!object) return json({ error: "image not found" }, 404, origin);
+
+      return new Response(object.body, {
+        status: 200,
+        headers: {
+          ...corsHeaders(origin),
+          "Content-Type": object.httpMetadata?.contentType || "application/octet-stream",
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff"
+        }
+      });
     }
 
     if (request.method === "DELETE" && url.pathname === "/object") {

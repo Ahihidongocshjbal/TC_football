@@ -1115,6 +1115,7 @@
       setMessage("liveSeasonGateMessage", UI.t("Hãy chọn mùa giải cần cập nhật."), "error");
       return;
     }
+    state.liveBundle = null;
     const button = $("loadLiveSeasonButton");
     button.disabled = true;
     button.textContent = UI.t("Đang kiểm tra...");
