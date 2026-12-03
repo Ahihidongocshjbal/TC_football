@@ -39,7 +39,7 @@ body:not(.is-home) .season-view{padding-top:76px;min-height:65vh}
 .season-team-card>header span{font-size:9px;color:var(--accent);font-weight:800}
 .season-roster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px 7px}
 .season-roster-player{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center}
-.season-avatar{width:48px;height:48px;flex:0 0 auto;object-fit:cover;object-position:center bottom;border-radius:50%;border:1px solid var(--line);background:var(--surface-3)}
+.season-avatar{width:48px;height:48px;flex:0 0 auto;object-fit:cover;object-position:center top;border-radius:50%;border:1px solid var(--line);background:var(--surface-3)}
 .season-avatar-fallback{display:grid;place-items:center;color:var(--accent);font-size:12px;font-weight:900}
 .season-roster-player>span:not(.season-avatar),.season-roster-player>.player-name-trigger{font-size:10px;font-weight:750;line-height:1.35;overflow-wrap:anywhere}
 .season-roster-player small{font-size:9px;color:var(--muted)}
@@ -58,7 +58,7 @@ body:not(.is-home) .season-view{padding-top:76px;min-height:65vh}
 .season-award-card>small{font-size:9px;color:var(--muted);font-weight:800}
 .season-award-recipient{display:flex;align-items:center;gap:8px;min-width:0}
 .season-award-recipient strong{font-size:11px;overflow-wrap:anywhere}
-.season-award-avatar{width:34px;height:34px;flex:0 0 auto;object-fit:cover;object-position:center bottom;border-radius:50%;border:1px solid var(--line)}
+.season-award-avatar{width:34px;height:34px;flex:0 0 auto;object-fit:cover;object-position:center top;border-radius:50%;border:1px solid var(--line)}
 .season-award-detail{grid-column:2;color:var(--accent);font-size:9px}
 .season-video-frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:11px;background:#05090d}
 .season-video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -80,18 +80,18 @@ body:not(.is-home) .season-view{padding-top:76px;min-height:65vh}
 .season-live-side h3:not(:first-child){margin-top:14px}
 .season-live-goal-list{display:grid;gap:6px;padding:0;margin:0;list-style:none}
 .season-live-goal-list li{display:flex;align-items:center;gap:7px;min-width:0;font-size:10px;font-weight:750}
-.season-goal-avatar{width:23px;height:23px;flex:0 0 auto;object-fit:cover;object-position:center bottom;border-radius:50%;border:1px solid var(--line)}
+.season-goal-avatar{width:23px;height:23px;flex:0 0 auto;object-fit:cover;object-position:center top;border-radius:50%;border:1px solid var(--line)}
 .season-live-roster{display:grid;gap:6px}
 .season-live-roster-player{display:flex;align-items:center;gap:7px;min-width:0;font-size:9px;font-weight:700}
 .season-live-roster-player span:last-child,.season-live-roster-player>.player-name-trigger{overflow-wrap:anywhere}
-.season-live-roster-avatar{width:23px;height:23px;flex:0 0 auto;object-fit:cover;object-position:center bottom;border-radius:50%;border:1px solid var(--line)}
+.season-live-roster-avatar{width:23px;height:23px;flex:0 0 auto;object-fit:cover;object-position:center top;border-radius:50%;border:1px solid var(--line)}
 .season-match-waiting{padding:18px 12px;border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:11px;text-align:center}
 .season-match-state{padding:4px 7px;border-radius:999px;background:var(--surface-3);font-size:9px;font-weight:800}
 .season-match-state.is-done{color:var(--accent)}
 .season-top-scorers{display:grid;gap:8px}
 .season-top-scorer{display:grid;grid-template-columns:22px 32px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
 .season-scorer-rank{color:var(--accent);font-size:11px;font-weight:950;text-align:center}
-.season-scorer-avatar{width:30px;height:30px;flex:0 0 auto;object-fit:cover;object-position:center bottom;border-radius:50%;border:1px solid var(--line)}
+.season-scorer-avatar{width:30px;height:30px;flex:0 0 auto;object-fit:cover;object-position:center top;border-radius:50%;border:1px solid var(--line)}
 .season-top-scorer strong{font-size:10px;overflow-wrap:anywhere}
 .season-top-scorer>b{font-size:10px;color:var(--accent);white-space:nowrap}
 .season-gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
