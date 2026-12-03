@@ -26,7 +26,7 @@
       completed: "Đã hoàn thành", ongoing: "Đang diễn ra", upcoming: "Sắp diễn ra", cancelled: "Đã hủy",
       cancelledTitle: "Mùa giải đã bị hủy", cancelledReason: "Lý do", waitingTitle: "Đang chờ chia team & bảng đấu",
       waitingText: "Ban tổ chức đang chuẩn bị đội hình và lịch thi đấu cho mùa giải này.", countdownTitle: "GIẢI ĐẤU SẼ BẮT ĐẦU SAU", days: "Ngày", hours: "Giờ", minutes: "Phút", seconds: "Giây",
-      info: "THÔNG TIN GIẢI ĐẤU", teams: "DANH SÁCH CÁC ĐỘI", standings: "BẢNG XẾP HẠNG", matches: "KẾT QUẢ TRẬN ĐẤU",
+      info: "THÔNG TIN GIẢI ĐẤU", teams: "DANH SÁCH CÁC ĐỘI", standings: "BẢNG XẾP HẠNG", matches: "KẾT QUẢ TRẬN ĐẤU", schedule: "LỊCH THI ĐẤU",
       awards: "KẾT QUẢ GIẢI ĐẤU", livestream: "LIVESTREAM", gallery: "HÌNH ẢNH MÙA GIẢI", currentMatch: "TRẬN ĐẤU HIỆN TẠI",
       topScorers: "TOP 3 GHI BÀN", teamCount: "Số đội", format: "Thể thức", matchCount: "Số trận", venue: "Địa điểm", map: "Xem bản đồ",
       played: "Số trận", won: "Thắng", drawn: "Hòa", lost: "Thua", gd: "Hiệu số", points: "Tổng điểm", team: "Đội", rank: "STT",
@@ -46,7 +46,7 @@
       completed: "Completed", ongoing: "Ongoing", upcoming: "Upcoming", cancelled: "Cancelled",
       cancelledTitle: "This season was cancelled", cancelledReason: "Reason", waitingTitle: "Waiting for teams & fixtures",
       waitingText: "The organizers are preparing the teams and match schedule for this season.", countdownTitle: "TOURNAMENT STARTS IN", days: "Days", hours: "Hours", minutes: "Minutes", seconds: "Seconds",
-      info: "TOURNAMENT INFORMATION", teams: "TEAMS", standings: "STANDINGS", matches: "MATCH RESULTS",
+      info: "TOURNAMENT INFORMATION", teams: "TEAMS", standings: "STANDINGS", matches: "MATCH RESULTS", schedule: "MATCH SCHEDULE",
       awards: "TOURNAMENT AWARDS", livestream: "LIVESTREAM", gallery: "SEASON GALLERY", currentMatch: "CURRENT MATCH",
       topScorers: "TOP 3 SCORERS", teamCount: "Teams", format: "Format", matchCount: "Matches", venue: "Venue", map: "View map",
       played: "Played", won: "Won", drawn: "Drawn", lost: "Lost", gd: "Goal diff.", points: "Points", team: "Team", rank: "#",
@@ -233,11 +233,11 @@
       return `<tr class="${match.status === "in_progress" ? "is-live-row" : ""}"><td>${esc(match.match_number || index+1)}</td><td>${esc(match.round_name || match.group_name || "—")}</td><td class="season-table-team">${esc(matchTeamName(match,"home",teams))}</td><td class="season-match-score">${hasScore ? `${esc(match.home_score)} : ${esc(match.away_score)}` : "— : —"}</td><td class="season-table-team">${esc(matchTeamName(match,"away",teams))}</td>${live ? `<td><span class="season-match-state ${done ? "is-done" : ""}">${esc(status)}</span></td>` : ""}</tr>`;
     }).join("");
   }
-  function renderMatches(bundle, onlyCompleted=false) {
+  function renderMatches(bundle, onlyCompleted=false, upcoming=false) {
     let matches = sortedMatches(bundle);
     if (onlyCompleted) matches = matches.filter(match => match.status === "completed");
     if (!matches.length) return "";
-    return `<section class="season-panel"><header class="season-panel-head"><h2>${esc(t("matches"))}</h2><span>${matches.length} ${esc(t("matchCount").toLowerCase())}</span></header><div class="season-table-wrap"><table class="season-table season-results-table"><thead><tr><th>#</th><th>${esc(t("leg"))}</th><th>${esc(t("home"))}</th><th>${esc(t("score"))}</th><th>${esc(t("away"))}</th></tr></thead><tbody>${renderMatchRows(bundle,matches)}</tbody></table></div></section>`;
+    return `<section class="season-panel"><header class="season-panel-head"><h2>${esc(t(upcoming ? "schedule" : "matches"))}</h2><span>${matches.length} ${esc(t("matchCount").toLowerCase())}</span></header><div class="season-table-wrap"><table class="season-table season-results-table"><thead><tr><th>#</th><th>${esc(t("leg"))}</th><th>${esc(t("home"))}</th><th>${esc(t("score"))}</th><th>${esc(t("away"))}</th></tr></thead><tbody>${renderMatchRows(bundle,matches)}</tbody></table></div></section>`;
   }
 
   function renderAwards(bundle) {
@@ -359,6 +359,7 @@
       html += renderCountdown(startDate);
       html += info;
       html += renderTeams(bundle);
+      html += renderMatches(bundle, false, true);
       return html;
     }
 

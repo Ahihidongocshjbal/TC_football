@@ -83,9 +83,10 @@
             <input id="playerName" type="text" maxlength="60" autocomplete="off" placeholder="Ví dụ: Nguyễn Văn A" required>
             <small id="playerDuplicateMessage" class="field-hint">Tên từ 2–60 ký tự. Hệ thống sẽ kiểm tra trùng tên.</small>
           </label>
-          <label class="season-field season-field-wide">Hình cầu thủ
-            <input id="playerPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required>
-            <small class="field-hint">JPG, PNG, WEBP hoặc GIF · tối đa 10 MB.</small>
+          <label class="season-field season-field-wide">Hình cầu thủ (không bắt buộc)
+            <input id="playerPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+            <small class="field-hint">Có thể bổ sung ảnh sau. JPG, PNG, WEBP hoặc GIF · tối đa 10 MB.</small>
+            <button type="button" class="admin-secondary" id="clearPlayerPhoto">Bỏ ảnh đã chọn</button>
           </label>
           <div class="player-photo-preview-wrap" id="playerPhotoPreviewWrap" hidden>
             <img id="playerPhotoPreview" alt="Xem trước hình cầu thủ">
@@ -103,6 +104,8 @@
         <div><h4>Danh mục cầu thủ</h4><p class="muted tiny">Danh sách cầu thủ hiện có trong database.</p></div>
         <input id="playerSearch" class="season-search" type="search" placeholder="Tìm cầu thủ...">
       </div>
+      <input id="catalogPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+      <p id="catalogPhotoMessage" class="form-message" role="status"></p>
       <div id="playerCatalog" class="player-catalog"><p class="muted tiny">Đang tải...</p></div>
     </div>
   </section>

@@ -483,3 +483,10 @@ html {
 .rules-content .rule-index-target {
   scroll-margin-top: 96px;
 }
+
+/* Full bleed within the actual viewport, excluding its vertical scrollbar. */
+body.is-home .site-shell{width:100%}
+body.is-home .hero-banner{width:100%;left:auto;transform:none}
+body.is-home .feature-nav,body.is-home .welcome-section,body.is-home .site-footer{width:min(1240px,calc(100% - 48px));margin-inline:auto}
+@media(max-width:760px){body.is-home .feature-nav,body.is-home .welcome-section,body.is-home .site-footer{width:calc(100% - 28px)}}
+@media(max-width:520px){body.is-home .feature-nav,body.is-home .welcome-section,body.is-home .site-footer{width:calc(100% - 22px)}}

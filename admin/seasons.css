@@ -798,3 +798,5 @@
   .season-existing-row { flex-wrap: wrap; }
   .season-existing-row .season-status { margin-left: auto; }
 }
+
+.player-catalog-item{flex-wrap:wrap}.player-catalog-item>span:not(.catalog-placeholder){flex:1;min-width:0}.catalog-photo-button{width:100%;font-size:11px;padding:5px 8px}.player-catalog-item .catalog-placeholder{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:#22313e;font-size:18px}

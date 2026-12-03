@@ -14,7 +14,7 @@
       headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type },
       body: file
     });
-    if (!resp.ok) throw new Error("Không upload được ảnh lên CDN.");
+    if (!resp.ok) throw new Error(`Không upload được ảnh lên CDN (HTTP ${resp.status}): ${(await resp.text()).slice(0, 300)}`);
     return resp.json();
   }
   async function deleteFromR2(paths) {
@@ -28,6 +28,39 @@
       body: JSON.stringify({ paths })
     });
     if (!resp.ok) console.warn("Không xóa được ảnh trên CDN:", await resp.text().catch(() => ""));
+  }
+
+  async function uploadPlayerImage(name, imageFile) {
+      const extensionByType = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/gif": "gif"
+      };
+      const safeName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "player";
+      const unique = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const path = `players/${unique}/${safeName}.${extensionByType[imageFile.type]}`;
+
+      const { url: photoUrl } = await uploadToR2(path, imageFile);
+      if (!photoUrl) {
+        await deleteFromR2([path]);
+        throw new Error("Không tạo được URL công khai cho hình cầu thủ.");
+      }
+      return { path, photoUrl };
+  }
+
+  async function hydratePlayerPhotos(players, awards) {
+    const missing = [...players, ...awards].filter(row => !row.photo_url && row.player_id);
+    const ids = [...new Set(missing.map(row => row.player_id))];
+    if (!ids.length) return;
+    // Existing RLS permits published roster photos and admin reads.
+    try {
+      const {data, error} = await client.from("players").select("id, photo_url").in("id", ids);
+      if (error) throw error;
+      const photos = new Map((data || []).map(row => [row.id, row.photo_url]));
+      for (const row of missing) if (photos.get(row.player_id)) row.photo_url = photos.get(row.player_id);
+    } catch (error) { console.warn("Could not refresh player photos", error); }
   }
 
   // Username is mapped to a non-deliverable internal auth email. The password is
@@ -149,12 +182,12 @@
       if (!/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}\s.,'’\-_/()&+#]{1,59}$/u.test(name)) {
         throw new Error("Tên có thể gồm chữ cái, số, dấu cách, dấu chấm, gạch nối và một số ký tự thông dụng.");
       }
-      if (!imageFile) throw new Error("Vui lòng chọn hình cầu thủ.");
+      
       const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-      if (!allowedTypes.includes(imageFile.type)) {
+      if (imageFile && !allowedTypes.includes(imageFile.type)) {
         throw new Error("Chỉ chấp nhận JPG, PNG, WEBP hoặc GIF.");
       }
-      if (imageFile.size <= 0 || imageFile.size > 10 * 1024 * 1024) {
+      if (imageFile && (imageFile.size <= 0 || imageFile.size > 10 * 1024 * 1024)) {
         throw new Error("Hình phải lớn hơn 0 byte và không vượt quá 10 MB.");
       }
 
@@ -171,22 +204,8 @@
         throw new Error(`Cầu thủ "${name}" đã tồn tại trong database.`);
       }
 
-      const extensionByType = {
-        "image/jpeg": "jpg",
-        "image/png": "png",
-        "image/webp": "webp",
-        "image/gif": "gif"
-      };
-      const safeName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "player";
-      const unique = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-      const path = `players/${unique}/${safeName}.${extensionByType[imageFile.type]}`;
-
-      const { url: photoUrl } = await uploadToR2(path, imageFile);
-      if (!photoUrl) {
-        await deleteFromR2([path]);
-        throw new Error("Không tạo được URL công khai cho hình cầu thủ.");
-      }
+      let path = "", photoUrl = "";
+      if (imageFile) ({ path, photoUrl } = await uploadPlayerImage(name, imageFile));
 
       const { data, error } = await client
         .from("players")
@@ -199,12 +218,24 @@
         .single();
 
       if (error) {
-        await deleteFromR2([path]);
+        if (path) await deleteFromR2([path]).catch(console.warn);
         if (error.code === "23505") {
           throw new Error(`Cầu thủ "${name}" đã tồn tại trong database (trùng tên).`);
         }
         throw error;
       }
+      return data;
+    },
+    async updatePlayerPhoto(playerId, imageFile) {
+      if (!client || !(await isAdmin())) throw new Error("Phiên đăng nhập không có quyền admin.");
+      if (!imageFile || !["image/jpeg","image/png","image/webp","image/gif"].includes(imageFile.type) || imageFile.size <= 0 || imageFile.size > 10 * 1024 * 1024) throw new Error("Chọn JPG, PNG, WEBP hoặc GIF, tối đa 10 MB.");
+      const player = (await this.listPlayers()).find(item => item.id === playerId);
+      if (!player) throw new Error("Không tìm thấy cầu thủ.");
+      if (player.photo_url) throw new Error("Cầu thủ đã có ảnh.");
+      const { path, photoUrl } = await uploadPlayerImage(player.display_name, imageFile);
+      const { data, error } = await client.from("players").update({photo_url:photoUrl, photo_path:path, updated_at:new Date().toISOString()}).eq("id",playerId).eq("photo_url", "").select("id, display_name, photo_url, photo_path, created_at").single();
+      if (error) { await deleteFromR2([path]).catch(console.warn); throw error; }
+      // Old objects are kept: historical records may still reference them.
       return data;
     },
     // Public Viewer APIs. RLS exposes the season directory plus completed/live
@@ -234,6 +265,7 @@
       const failed = requests.find(result => result.error);
       if (failed) throw failed.error;
       if (!requests[0].data) throw new Error("Mùa giải không tồn tại hoặc chưa được công khai.");
+      await hydratePlayerPhotos(requests[2].data || [], requests[5].data || []);
       return {
         season: requests[0].data,
         teams: requests[1].data || [],
@@ -325,6 +357,7 @@
       ]);
       const failed = requests.find(result => result.error);
       if (failed) throw failed.error;
+      await hydratePlayerPhotos(requests[2].data || [], requests[5].data || []);
       return {
         season: requests[0].data,
         teams: requests[1].data || [],

@@ -192,8 +192,9 @@
     }
     container.innerHTML = players.map(player => `
       <div class="player-catalog-item">
-        <img src="${escapeHtml(player.photo_url || "")}" alt="" loading="lazy">
+        ${player.photo_url ? `<img src="${escapeHtml(player.photo_url)}" alt="" loading="lazy">` : `<span class="catalog-placeholder" aria-hidden="true">👤</span>`}
         <span>${escapeHtml(player.display_name)}</span>
+        ${!player.photo_url ? `<button type="button" class="admin-secondary catalog-photo-button" data-catalog-photo="${escapeHtml(player.id)}">Thêm ảnh</button>` : ""}
       </div>
     `).join("");
   }
@@ -246,7 +247,7 @@
     container.innerHTML = state.teams.map((team, index) => {
       const roster = team.players.map((player, playerIndex) => `
         <div class="roster-chip">
-          <img src="${escapeHtml(player.photo_url || "")}" alt="" loading="lazy">
+          <img src="${escapeHtml(player.photo_url || "../images/player-placeholder.svg")}" alt="" loading="lazy">
           <span>${escapeHtml(player.display_name)}</span>
           <button type="button" data-action="remove-player" data-team-key="${escapeHtml(team.key)}" data-player-index="${playerIndex}" aria-label="Xóa cầu thủ">×</button>
         </div>
@@ -358,7 +359,7 @@
 
     selectedWrap.innerHTML = selectedPlayers.map(player => `
       <span class="award-player-chip">
-        <img src="${escapeHtml(player.photo_url || "")}" alt="" loading="lazy">
+        <img src="${escapeHtml(player.photo_url || "../images/player-placeholder.svg")}" alt="" loading="lazy">
         <span>${escapeHtml(player.display_name)}</span>
         <button type="button" data-award-remove="${type}" data-player-id="${escapeHtml(player.id)}" aria-label="Bỏ ${escapeHtml(player.display_name)}">×</button>
       </span>
@@ -378,7 +379,7 @@
       optionsWrap.innerHTML = availablePlayers.map(player => `
         <button type="button" class="award-player-option" role="option"
           data-award-select="${type}" data-player-id="${escapeHtml(player.id)}">
-          <img src="${escapeHtml(player.photo_url || "")}" alt="" loading="lazy">
+          <img src="${escapeHtml(player.photo_url || "../images/player-placeholder.svg")}" alt="" loading="lazy">
           <span>${escapeHtml(player.display_name)}</span>
           <small>Chọn</small>
         </button>
@@ -889,7 +890,6 @@
       if (!/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}\s.,'’\-_/()&+#]{1,59}$/u.test(name)) {
         throw new Error("Tên có thể gồm chữ cái, số, dấu cách, dấu chấm, gạch nối và một số ký tự thông dụng.");
       }
-      if (!image) throw new Error("Vui lòng chọn hình cầu thủ.");
       if (state.players.some(player => normalizeName(player.display_name) === normalizeName(name))) {
         throw new Error(`Cầu thủ "${name}" đã tồn tại trong database.`);
       }
@@ -1305,6 +1305,27 @@
     $("playerForm").addEventListener("submit", handlePlayerSave);
     $("playerName").addEventListener("input", handlePlayerNameInput);
     $("playerSearch").addEventListener("input", renderPlayerCatalog);
+    let photoPlayerId = null, photoBusy = false;
+    $("playerCatalog").addEventListener("click", event => {
+      const button = event.target.closest("[data-catalog-photo]");
+      if (!button || photoBusy) return;
+      photoPlayerId = button.dataset.catalogPhoto;
+      $("catalogPhotoInput").value = "";
+      $("catalogPhotoInput").click();
+    });
+    $("catalogPhotoInput").addEventListener("change", async () => {
+      const file = $("catalogPhotoInput").files[0], id = photoPlayerId;
+      if (!file || !id || photoBusy) return;
+      photoBusy = true;
+      setMessage("catalogPhotoMessage", "Đang tải ảnh...");
+      try {
+        await window.TFC.updatePlayerPhoto(id, file);
+        await loadPlayers();
+        setMessage("catalogPhotoMessage", "Đã cập nhật ảnh cầu thủ.", "success");
+      } catch (error) { setMessage("catalogPhotoMessage", error.message, "error"); }
+      finally { photoBusy = false; $("catalogPhotoInput").value = ""; }
+    });
+    $("clearPlayerPhoto").addEventListener("click",()=>{ $("playerPhoto").value="";$("playerPhoto").dispatchEvent(new Event("change")); });
     $("playerPhoto").addEventListener("change", () => {
       const file = $("playerPhoto").files[0];
       if (state.playerPhotoObjectUrl) URL.revokeObjectURL(state.playerPhotoObjectUrl);

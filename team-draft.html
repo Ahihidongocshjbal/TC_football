@@ -104,7 +104,7 @@ body[data-theme="light"] .notice strong{color:#1d4b35}
 .draft-modal-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 .draft-modal-heading h3{margin:0 0 5px;font-size:18px}
 .draft-modal-heading .sub{margin:0}
-.draft-modal-close{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:#22313e;color:#fff;font-size:24px;cursor:pointer}
+.draft-modal-close{display:grid;place-items:center;flex:0 0 36px;padding:0;line-height:1;width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:#22313e;color:#fff;font-size:24px;cursor:pointer}
 .draft-modal-card input[type=text],.draft-modal-card input[type=file]{width:100%;min-height:42px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d151d;color:var(--text)}
 .draft-modal-preview{display:flex;justify-content:center}
 .draft-modal-preview img{max-width:150px;max-height:150px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
@@ -170,6 +170,14 @@ body[data-theme="light"] .workflow-save-row{background:#edf8f2}
   <div class="pill" id="teamModePill">4 TIER-BASED RANDOMIZER</div>
 </div>
 
+<div class="panel" style="margin-bottom:16px;padding:14px">
+  <div class="actions" style="flex-wrap:wrap">
+    <button type="button" class="secondary" id="draftExport" data-i18n="draftExport">Xuất draft JSON</button>
+    <button type="button" class="secondary" id="draftImport" data-i18n="draftImport">Nhập draft JSON</button>
+    <input type="file" id="draftImportFile" accept=".json,application/json" hidden>
+  </div>
+  <p class="sub" id="draftBackupStatus" role="status" aria-live="polite"></p>
+</div>
 <div class="layout">
 <section class="panel">
   <div class="panel-head"><div><h3 data-i18n="rosterTitle">01. Danh sách cầu thủ</h3><div class="sub" data-i18n="rosterSub">Mỗi dòng là một người. Có thể dán danh sách nhiều dòng.</div></div><span class="count" id="totalCount">0 người</span></div>
@@ -324,16 +332,17 @@ body[data-theme="light"] .workflow-save-row{background:#edf8f2}
         <h3 data-i18n="createPlayerTitle">Tạo cầu thủ mới</h3>
         <p class="sub" data-i18n="createPlayerSub">Thêm vào danh mục cầu thủ dùng chung, giống chức năng ở trang Tổng quan.</p>
       </div>
-      <button type="button" class="draft-modal-close" id="draftClosePlayerModal" aria-label="Đóng">×</button>
+      <button type="button" class="draft-modal-close" id="draftClosePlayerModal" aria-label="Đóng"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8m0-8l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
     <label class="workflow-field"><span data-i18n="createPlayerName">Tên cầu thủ</span>
       <input id="draftNewPlayerName" type="text" maxlength="60" readonly>
       <small class="muted tiny" data-i18n="createPlayerHint">Tên được lấy từ danh sách chia team. Nếu sai chính tả, hãy đóng cửa sổ và sửa tên trong danh sách.</small>
     </label>
     <label class="workflow-field"><span data-i18n="createPlayerPhoto">Hình cầu thủ</span>
-      <input id="draftNewPlayerPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required>
+      <input id="draftNewPlayerPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
       <small class="muted tiny" data-i18n="createPlayerPhotoHint">JPG, PNG, WEBP hoặc GIF · tối đa 10 MB.</small>
     </label>
+    <button type="button" class="ghost" id="draftClearPhoto" data-i18n="clearPhoto">Bỏ ảnh đã chọn</button>
     <div class="draft-modal-preview" id="draftNewPlayerPreviewWrap" hidden>
       <img id="draftNewPlayerPreview" alt="Xem trước hình cầu thủ">
     </div>
@@ -407,10 +416,11 @@ const TEAM_DRAFT_I18N = {
   playerCreatedRemaining:"Đã tạo {name}. Còn {count} cầu thủ cần tạo.",
   playerCreatedReady:"Đã tạo xong các hồ sơ còn thiếu. Hãy nhấn Lưu vào mùa giải lần nữa.",
   createPlayerError:"Không tạo được cầu thủ: {error}",
-  createPlayerName:"Tên cầu thủ",createPlayerPhoto:"Hình cầu thủ",createPlayerSave:"Lưu cầu thủ",
+  createPlayerName:"Tên cầu thủ",createPlayerPhoto:"Hình cầu thủ (không bắt buộc)",createPlayerSave:"Lưu cầu thủ",
   createPlayerHint:"Tên được lấy từ danh sách chia team. Nếu sai chính tả, hãy đóng cửa sổ và sửa tên trong danh sách.",
-  createPlayerPhotoHint:"JPG, PNG, WEBP hoặc GIF · tối đa 10 MB.",createPlayerTitle:"Tạo cầu thủ mới",
+  createPlayerPhotoHint:"Có thể bổ sung ảnh sau. JPG, PNG, WEBP hoặc GIF · tối đa 10 MB.",createPlayerTitle:"Tạo cầu thủ mới",
   createPlayerSub:"Thêm vào danh mục cầu thủ dùng chung, giống chức năng ở trang Tổng quan.",
+  draftExport:"Xuất draft JSON",draftImport:"Nhập draft JSON",clearPhoto:"Bỏ ảnh đã chọn",
   createPlayerCancel:"Hủy",createPlayerClose:"Đóng",creatingPlayer:"Đang lưu cầu thủ...",
   missingPlayersPanelTitle:"Cầu thủ chưa có trong database",
   missingPlayersPanelHint:"Chọn cầu thủ để mở popup tạo hồ sơ mới. Tên và hình sẽ được lưu vào danh mục dùng chung.",
@@ -478,10 +488,11 @@ const TEAM_DRAFT_I18N = {
   playerCreatedRemaining:"Created {name}. {count} player records remain.",
   playerCreatedReady:"All missing player records have been created. Click Save to season again.",
   createPlayerError:"Could not create player: {error}",
-  createPlayerName:"Player name",createPlayerPhoto:"Player photo",createPlayerSave:"Save player",
+  createPlayerName:"Player name",createPlayerPhoto:"Player photo (optional)",createPlayerSave:"Save player",
   createPlayerHint:"The name is taken from the team-draw roster. If it is misspelled, close this dialog and fix it in the roster.",
-  createPlayerPhotoHint:"JPG, PNG, WEBP or GIF · 10 MB maximum.",createPlayerTitle:"Create new player",
+  createPlayerPhotoHint:"Add a photo later if needed. JPG, PNG, WEBP or GIF · 10 MB maximum.",createPlayerTitle:"Create new player",
   createPlayerSub:"Add this player to the shared player catalog, like the Overview page.",
+  draftExport:"Export draft JSON",draftImport:"Import draft JSON",clearPhoto:"Remove selected photo",
   createPlayerCancel:"Cancel",createPlayerClose:"Close",creatingPlayer:"Saving player...",
   missingPlayersPanelTitle:"Players missing from the database",
   missingPlayersPanelHint:"Choose a player to open the create-player popup. Their name and photo will be saved to the shared player catalog.",
@@ -671,7 +682,7 @@ function nextTier(){
  if(state.done){$('nextBtn').disabled=true;$('statusPill').textContent=tdT('completed');toast(tdT('allDoneToast',{n:state.teamCount}))}
  else toast(tdT('tierDone',{tier:tdT(({s:'tierS',a:'tierA',play:'tierPlay',tank:'tierTank',gift:'tierGift',gk:'tierGk'})[t.id])}));
 }
-function undo(){if(!history.length)return;state=JSON.parse(history.pop());render();$('nextBtn').disabled=state.done;$('statusPill').textContent=tdT('started')}
+function undo(){if(!history.length)return;state=JSON.parse(history.pop());resetDraftWorkflow();render();$('nextBtn').disabled=state.done;$('statusPill').textContent=tdT('started')}
 function resetDraw(){if(!state)return;if(typeof resetDraftWorkflow==="function")resetDraftWorkflow();const d=state.total;const teamCount=getTeamCount(d);
  let uid=0; const pool=Object.fromEntries(tiers.map(t=>[t.id,d[t.id].map(name=>({uid:'p'+(++uid),id:t.id,name,label:t.name,weight:t.weight,color:t.color}))])); state={teamCount,teams:Array.from({length:teamCount},(_,i)=>({key:`team-${i+1}`,name:`Team ${i+1}`,players:[]})),pool,index:0,done:false,total:d};ensureDraftTeamKeys(state.teams);history=[];render();$('nextBtn').disabled=false;$('undoBtn').disabled=true;$('statusPill').textContent=tdT('started');toast(tdT('resetDone'))}
 function getReserves(){
@@ -713,7 +724,7 @@ function copyResult(){
 $('startBtn').onclick=start;$('nextBtn').onclick=nextTier;$('undoBtn').onclick=undo;$('resetBtn').onclick=resetDraw;$('copyBtn').onclick=copyResult;
 $('clearBtn').onclick=()=>{showValidationErrors([]);if(state&&!state.done){toast(tdT('clearBefore'));return}tiers.forEach(t=>$(t.id).value='');state=null;history=[];updateCounts();$('teams').style.gridTemplateColumns='';
  $('teams').innerHTML=Array.from({length:getTeamCount()},(_,idx)=>idx+1).map(i=>`<div class="team"><div class="team-head"><strong>${tdT('teamName',{n:i})}</strong><span class="power">—</span></div><div class="empty" data-i18n="noPlayer">Chưa có cầu thủ</div></div>`).join('');$('progressLabel').textContent=tdT('noRounds');$('progressPercent').textContent='0%';$('progressFill').style.width='0';$('nextText').textContent=tdT('enterPlayers');$('nextBtn').disabled=true;$('undoBtn').disabled=true;$('resetBtn').disabled=true;$('copyBtn').disabled=true;$('statusPill').textContent=tdT('notStartedStatus');if(typeof resetDraftWorkflow==="function")resetDraftWorkflow()};
-$('demoBtn').onclick=()=>{showValidationErrors([]);let demo={s:['Minh S','Huy S','Khoa S','Tú S','Nam S','Long S','An S'],a:['Bình A','Phúc A','Duy A','Thành A','Quân A','Đạt A','Lâm A','Vũ A'],play:['Hoàng','Sơn','Tài','Kiệt','Đức','Phong','Trí','Tâm','Hải'],tank:['Tèo','Tí','Tủn','Bo','Bin','Bắp'],gift:['Cu Tí','Mập','Ú','Còi'],gk:['GK Minh','GK Huy','GK Nam','GK Long','GK Khoa']};tiers.forEach(t=>$(t.id).value=demo[t.id].join('\n'));updateCounts();toast(tdT('demoDone'))};
+$('demoBtn').onclick=()=>{showValidationErrors([]);let demo={s:['Minh S','Huy S','Khoa S','Tú S','Nam S','Long S','An S'],a:['Bình A','Phúc A','Duy A','Thành A','Quân A','Đạt A','Lâm A','Vũ A'],play:['Hoàng','Sơn','Tài','Kiệt','Đức','Phong','Trí','Tâm','Hải'],tank:['Tèo','Tí','Tủn','Bo','Bin','Bắp'],gift:['Cu Tí','Mập','Ú','Còi'],gk:['GK Minh','GK Huy','GK Nam','GK Long','GK Khoa']};invalidateDraftOnRosterEdit();tiers.forEach(t=>{$(t.id).value=demo[t.id].join('\n');autoResize($(t.id));});updateCounts();toast(tdT('demoDone'))};
 </script>
 
 
@@ -775,6 +786,7 @@ async function loadDraftDatabaseContext() {
     select.innerHTML = draftOngoingSeasons.map(season =>
       `<option value="${draftEscape(season.id)}">${draftEscape(season.title)}${season.team_count ? ` · ${season.team_count} đội` : ""}${season.format ? ` · ${draftEscape(season.format)}` : " · Chưa có thể thức"}</option>`
     ).join("");
+    applyRestoredSeason();
     $("draftSeasonHint").textContent = tdT("catalogHint",{count:draftCatalogPlayers.length});
     statePill.textContent = tdT("dbReady",{count:draftCatalogPlayers.length});
     if (state?.done) renderDraftWorkflow();
@@ -1707,6 +1719,7 @@ $("draftCancelPlayerModal").addEventListener("click", closeDraftCreatePlayerModa
 $("draftCreatePlayerModal").addEventListener("click", event => {
   if (event.target === $("draftCreatePlayerModal")) closeDraftCreatePlayerModal();
 });
+$("draftClearPhoto").addEventListener("click",()=>{if(draftCreatingPlayer)return;$("draftNewPlayerPhoto").value="";$("draftNewPlayerPhoto").dispatchEvent(new Event("change"));$("draftNewPlayerMessage").textContent="";});
 $("draftNewPlayerPhoto").addEventListener("change", () => {
   const file = $("draftNewPlayerPhoto").files?.[0];
   if (draftPlayerPreviewUrl) URL.revokeObjectURL(draftPlayerPreviewUrl);
@@ -1729,8 +1742,8 @@ $("draftCreatePlayerForm").addEventListener("submit", async event => {
   if (draftCreatingPlayer) return;
   const name = $("draftNewPlayerName").value.trim();
   const imageFile = $("draftNewPlayerPhoto").files?.[0];
-  if (!name || !imageFile) {
-    $("draftNewPlayerMessage").textContent = "Vui lòng chọn hình cầu thủ.";
+  if (!name) {
+    $("draftNewPlayerMessage").textContent = "Thiếu tên cầu thủ.";
     return;
   }
   draftCreatingPlayer = true;
@@ -1763,10 +1776,129 @@ $("draftCreatePlayerForm").addEventListener("submit", async event => {
   }
 });
 $("draftSeasonSelect").addEventListener("change", () => {
+  pendingDraftSeason = $("draftSeasonSelect").value;
   draftSetMessage("draftSaveMessage", "");
   if (draftConfirmedTeams && state?.done) renderDraftWorkflow();
 });
-window.addEventListener("DOMContentLoaded", loadDraftDatabaseContext);
+// Local draft storage contains roster data only, never auth tokens or image files.
+const DRAFT_STORAGE_KEY = "tfc-team-draft-v1";
+let pendingDraftSeason = "", draftPersistenceReady = false, draftStorageBaseline = null;
+const draftNotice = (vi,en) => teamDraftLang === "en" ? en : vi;
+function draftBackupStatus(message) { $("draftBackupStatus").textContent = message; }
+function snapshotDraft() {
+  return {version:1, roster:Object.fromEntries(tiers.map(t=>[t.id,$(t.id).value])), state, history,
+    draftGroups, draftFixtures, draftSelectedFormat, draftConfirmedTeams,
+    seasonId:pendingDraftSeason || $("draftSeasonSelect").value};
+}
+function validateDraftBackup(raw) {
+  const fail = () => { throw new Error(draftNotice("File draft không hợp lệ hoặc không tương thích.","Invalid or incompatible draft file.")); };
+  if (!raw || typeof raw !== "object" || (raw.version !== undefined && raw.version !== 1)) fail();
+  const ids = tiers.map(t=>t.id);
+  const validState = st => {
+    if (!st || !Number.isInteger(st.teamCount) || st.teamCount<2 || st.teamCount>12 || !Array.isArray(st.teams) || st.teams.length!==st.teamCount || !Number.isInteger(st.index) || st.index<0 || st.index>tiers.length || st.done !== (st.index===tiers.length)) fail();
+    const validPlayer = x => x && typeof x.name === "string" && typeof x.uid === "string" && ids.includes(x.id);
+    if (!st.total || !st.pool || !ids.every(id=>Array.isArray(st.total[id]) && st.total[id].every(x=>typeof x==='string') && Array.isArray(st.pool[id]) && st.pool[id].every(validPlayer))) fail();
+    if (!st.teams.every(t=>t && typeof t.name==='string' && typeof t.key==='string' && Array.isArray(t.players) && t.players.every(validPlayer)) || new Set(st.teams.map(t=>t.key)).size!==st.teamCount) fail();
+    // Canonical tier metadata prevents imported strings from becoming CSS/HTML.
+    const clean = x => {const t=tiers.find(t=>t.id===x.id);return {uid:x.uid,id:t.id,name:x.name,label:t.name,weight:t.weight,color:t.color};};
+    return {...st,teams:st.teams.map(t=>({...t,players:t.players.map(clean)})),pool:Object.fromEntries(ids.map(id=>[id,st.pool[id].map(clean)]))};
+  };
+  const restoredState = raw.state == null ? null : validState(raw.state);
+  const roster = raw.roster || (restoredState && Object.fromEntries(ids.map(id=>[id,restoredState.total[id].join('\n')])));
+  if (!roster || !ids.every(id=>typeof roster[id]==='string')) fail();
+  if (!Array.isArray(raw.history) || raw.history.length>tiers.length) fail();
+  const restoredHistory=raw.history.map(x=>JSON.stringify(validState(JSON.parse(x))));
+  if (!raw.draftGroups || !Array.isArray(raw.draftGroups.A) || !Array.isArray(raw.draftGroups.B) || !Array.isArray(raw.draftFixtures) || typeof raw.draftConfirmedTeams!=='boolean' || ![DRAFT_FORMAT_LEAGUE,DRAFT_FORMAT_GROUPS].includes(raw.draftSelectedFormat)) fail();
+  if (raw.draftConfirmedTeams && !restoredState?.done) fail();
+  if (!raw.draftConfirmedTeams && (raw.draftGroups.A.length || raw.draftGroups.B.length || raw.draftFixtures.length)) fail();
+  const byKey=new Map((restoredState?.teams || []).map(t=>[t.key,t]));
+  const groups={A:[],B:[]};
+  for(const group of ['A','B']) for(const team of raw.draftGroups[group]) {if(!byKey.has(team?.key)) fail(); groups[group].push(byKey.get(team.key));}
+  if(raw.draftConfirmedTeams && raw.draftSelectedFormat===DRAFT_FORMAT_GROUPS && (groups.A.length!==restoredState.teamCount/2 || groups.B.length!==restoredState.teamCount/2 || new Set([...groups.A,...groups.B].map(t=>t.key)).size!==restoredState.teamCount)) fail();
+  if(raw.draftSelectedFormat===DRAFT_FORMAT_LEAGUE && (groups.A.length || groups.B.length)) fail();
+  const fixtures=raw.draftFixtures.map(f=>{
+    if(!f || typeof f!=='object') fail();
+    if(f.stageHeader) return {stageHeader:String(f.stageHeader)};
+    if(typeof f.roundName!=='string' || (!byKey.has(f.homeKey) && !f.homeQualifierCode) || (!byKey.has(f.awayKey) && !f.awayQualifierCode)) fail();
+    const fixture={...f};
+    if(byKey.has(f.homeKey)) fixture.homeTeam=byKey.get(f.homeKey); else delete fixture.homeTeam;
+    if(byKey.has(f.awayKey)) fixture.awayTeam=byKey.get(f.awayKey); else delete fixture.awayTeam;
+    return fixture;
+  });
+  return {roster,state:restoredState,history:restoredHistory,draftGroups:groups,draftFixtures:fixtures,draftSelectedFormat:raw.draftSelectedFormat,draftConfirmedTeams:raw.draftConfirmedTeams,seasonId:typeof raw.seasonId==='string'?raw.seasonId:''};
+}
+function applyRestoredSeason() {
+  const select=$("draftSeasonSelect");
+  if (!pendingDraftSeason) return;
+  if (!Array.from(select.options).some(o=>o.value===pendingDraftSeason)) {
+    const option=new Option(draftNotice("Mùa đã lưu không còn khả dụng — hãy chọn lại", "Saved season unavailable — select another"),pendingDraftSeason);
+    select.add(option);
+  }
+  select.value=pendingDraftSeason;
+}
+function restoreDraft(raw) {
+  const saved=validateDraftBackup(raw); // Validate before touching the active draft.
+  closeDraftCreatePlayerModal();
+  resetDraftWorkflow();
+  for(const t of tiers) {$(t.id).value=saved.roster[t.id];autoResize($(t.id));}
+  state=saved.state;history=saved.history;draftGroups=saved.draftGroups;draftFixtures=saved.draftFixtures;
+  draftSelectedFormat=saved.draftSelectedFormat;draftConfirmedTeams=saved.draftConfirmedTeams;pendingDraftSeason=saved.seasonId;
+  applyRestoredSeason();updateCounts();showValidationErrors([]);
+  if(state){render();$("statusPill").textContent=tdT(state.done?"completed":"started");}
+  else {
+    $("teams").style.gridTemplateColumns="";
+    $("teams").innerHTML=Array.from({length:getTeamCount()},(_,i)=>`<div class="team"><div class="team-head"><strong>${tdT('teamName',{n:i+1})}</strong><span class="power">—</span></div><div class="empty">${tdT('noPlayer')}</div></div>`).join('');
+    $("statusPill").textContent=tdT("notStartedStatus");$("progressLabel").textContent=tdT("noRounds");$("progressPercent").textContent="0%";$("progressFill").style.width="0%";$("nextText").textContent=tdT("enterPlayers");$("reserveInfo").textContent="";
+    for(const id of ["nextBtn","undoBtn","resetBtn","copyBtn"]) $(id).disabled=true;
+  }
+  if(draftConfirmedTeams && draftCatalogLoaded) refreshDraftPlayerValidation();
+  renderDraftWorkflow();
+}
+function persistDraft() {
+  if(!draftPersistenceReady) return;
+  try {
+    const value=JSON.stringify(snapshotDraft());
+    if(value===draftStorageBaseline) return;
+    localStorage.setItem(DRAFT_STORAGE_KEY,value);draftStorageBaseline=value;
+    draftBackupStatus(draftNotice("Đã tự lưu draft trên trình duyệt.","Draft autosaved in this browser."));
+  } catch(e) {draftBackupStatus(draftNotice("Không tự lưu được. Hãy xuất JSON để backup.","Autosave failed. Export JSON to back up."));}
+}
+$("draftExport").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify(snapshotDraft(),null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`tfc-draft-${new Date().toISOString().slice(0,10)}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$("draftImport").addEventListener("click",()=>$("draftImportFile").click());
+$("draftImportFile").addEventListener("change",async()=>{
+  const file=$("draftImportFile").files[0];$("draftImportFile").value="";if(!file)return;
+  if(draftSaveBusy || draftCreatingPlayer){draftBackupStatus(draftNotice("Đang lưu, chưa thể nhập draft.","Save in progress; cannot import draft."));return;}
+  try {
+    if(file.size>5*1024*1024) throw new Error("JSON > 5 MB");
+    const raw=JSON.parse(await file.text());validateDraftBackup(raw);
+    if(!confirm(draftNotice("Thay draft hiện tại bằng file JSON? Database không bị thay đổi.","Replace current draft with this JSON? Database will not change.")))return;
+    restoreDraft(raw);persistDraft();draftBackupStatus(draftNotice("Đã khôi phục draft từ JSON, không random lại.","Draft restored from JSON without randomizing."));
+  } catch(e){draftBackupStatus(e.message);}
+});
+// Events run after the existing synchronous handlers; no randomizer is called by persistence.
+for(const type of ["input","change","click"]) document.addEventListener(type,()=>persistDraft());
+window.addEventListener("pagehide",persistDraft);
+window.addEventListener("DOMContentLoaded",async()=>{
+  try { if(!(await window.TFC.isAdmin())) return; } catch(e) { return; }
+  try {
+    const raw=localStorage.getItem(DRAFT_STORAGE_KEY);
+    if(raw){restoreDraft(JSON.parse(raw));draftBackupStatus(draftNotice("Đã khôi phục draft tự lưu.","Autosaved draft restored."));}
+    else draftBackupStatus(draftNotice("Draft tự lưu trên trình duyệt này. Có thể xuất JSON để backup.","Draft autosaves in this browser. Export JSON for a backup."));
+  } catch(e){draftBackupStatus(draftNotice("Không đọc được draft tự lưu. Có thể nhập JSON backup.","Could not read autosaved draft. Import a JSON backup."));}
+  // Keep original storage intact until a real edit or explicit import.
+  draftStorageBaseline=JSON.stringify(snapshotDraft());
+  draftPersistenceReady=true;
+  await loadDraftDatabaseContext();
+  // Database loading only updates the selected season and catalog, not the draw.
+  if(!pendingDraftSeason && $("draftSeasonSelect").value) {
+    pendingDraftSeason=$("draftSeasonSelect").value;
+    if(draftStorageBaseline) { const baseline=JSON.parse(draftStorageBaseline); baseline.seasonId=pendingDraftSeason; draftStorageBaseline=JSON.stringify(baseline); }
+  }
+});
+
 </script>
 
 <script>
