@@ -1,6 +1,8 @@
-/* Paste the Supabase Project URL and anon/publishable key here after creating your project.
-   Never put a service_role / secret key in this file. */
+/* This file is generated at deploy time by .github/workflows/deploy-pages.yml
+   from the SUPABASE_URL and SUPABASE_ANON_KEY repository secrets.
+   The placeholders below are only used for local development — paste your
+   own project's URL/anon key here temporarily, but never commit real values. */
 window.TFC_SUPABASE_CONFIG = {
-  url: "https://wyvebldkuvrkokjkkksw.supabase.co",
-  anonKey: "sb_publishable_aEqTfCt-0qCGCGtsWczh9Q_RwvFobQu"
+  url: "YOUR_SUPABASE_URL",
+  anonKey: "YOUR_SUPABASE_ANON_KEY"
 };
