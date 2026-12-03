@@ -714,3 +714,7 @@ body.admin-page {
     flex-wrap: wrap;
   }
 }
+
+.team-draft-frame-wrap{width:100%;overflow:hidden;border:1px solid var(--admin-line);border-radius:14px;background:#0b1016}
+#teamDraftAdminFrame{display:block;width:100%;min-height:900px;height:900px;border:0;background:#0b1016}
+@media(max-width:700px){#teamDraftAdminFrame{min-height:1100px;height:1100px}}

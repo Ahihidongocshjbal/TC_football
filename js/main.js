@@ -1,7 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const homeView=$("homeView"), placeholderView=$("placeholderView"), seasonView=$("seasonView"), rulesView=$("rulesView"), toolView=$("toolView"), teamGateView=$("teamGateView");
-  const frame=$("teamFrame"), adminShortcut=$("adminShortcut"), adminLogout=$("adminLogout");
+  const homeView=$("homeView"), placeholderView=$("placeholderView"), seasonView=$("seasonView"), overallView=$("overallView"), rulesView=$("rulesView");
+  const adminShortcut=$("adminShortcut"), adminLogout=$("adminLogout");
   let currentView="home";
   let currentUserIsAdmin=false;
   let adminStatusResolved=false;
@@ -46,21 +46,16 @@
     return adminCheckInFlight;
   }
 
-  function setTheme(theme){const value=theme==="light"?"light":"dark";document.body.dataset.theme=value;$("themeIcon").textContent=value==="dark"?"☀️":"🌙";$("themeLabel").textContent=value==="dark"?siteT("light"):siteT("dark");localStorage.setItem("tfc-theme",value);frame.contentWindow?.postMessage({type:"site-theme",theme:value},"*");}
-  function setLanguage(lang){applySiteLanguage(lang);localStorage.setItem("tfc-language",siteLang);$("languageFlag").src=siteLang==="vi"?"./images/homepage/vietnam.png":"./images/homepage/uk.png";$("languageCode").textContent=siteLang==="vi"?"VIE":"ENG";$("themeLabel").textContent=document.body.dataset.theme==="dark"?siteT("light"):siteT("dark");frame.contentWindow?.postMessage({type:"site-language",lang:siteLang},"*");window.TFCSeasonView?.setLanguage(siteLang);updateAdminShortcut();if(currentView==="rules")loadPublishedRules();}
-  function hideViews(){[homeView,placeholderView,seasonView,rulesView,toolView,teamGateView].forEach(v=>{if(v)v.hidden=true;});window.TFCSeasonView?.hide();}
+  function setTheme(theme){const value=theme==="light"?"light":"dark";document.body.dataset.theme=value;$("themeIcon").textContent=value==="dark"?"☀️":"🌙";$("themeLabel").textContent=value==="dark"?siteT("light"):siteT("dark");localStorage.setItem("tfc-theme",value);}
+  function setLanguage(lang){applySiteLanguage(lang);localStorage.setItem("tfc-language",siteLang);$("languageFlag").src=siteLang==="vi"?"./images/homepage/vietnam.png":"./images/homepage/uk.png";$("languageCode").textContent=siteLang==="vi"?"VIE":"ENG";$("themeLabel").textContent=document.body.dataset.theme==="dark"?siteT("light"):siteT("dark");window.TFCSeasonView?.setLanguage(siteLang);if(currentView==="overall")window.TFCPlayerProfiles?.showOverall();updateAdminShortcut();if(currentView==="rules")loadPublishedRules();}
+  function hideViews(){[homeView,placeholderView,seasonView,overallView,rulesView].forEach(v=>{if(v)v.hidden=true;});window.TFCSeasonView?.hide();}
   async function showView(view, seasonId=null){
-    if(view==="team"){
-      let admin=false;try{admin=await TFC.isAdmin();}catch(e){}
-      if(!admin){view="teamGate";}
-    }
     currentView=view;document.body.classList.toggle("is-home",view==="home");hideViews();updateAdminShortcut();
     window.TFCSeasonView?.setHomeVisible(view==="home");
     if(view==="home")homeView.hidden=false;
     if(view==="season"){seasonView.hidden=false;if(seasonId)window.TFCSeasonView?.openSeason(seasonId);else window.TFCSeasonView?.show();}
+    if(view==="overall"){overallView.hidden=false;window.TFCPlayerProfiles?.showOverall();}
     if(view==="rules"){rulesView.hidden=false;loadPublishedRules();}
-    if(view==="team"){toolView.hidden=false;if(!frame.dataset.loaded){frame.src="./team-draft.html?lang="+siteLang;frame.dataset.loaded="true";}}
-    if(view==="teamGate")teamGateView.hidden=false;
     document.querySelectorAll("[data-view]").forEach(btn=>btn.classList.toggle("active",btn.dataset.view===view));window.scrollTo({top:0,behavior:"smooth"});
   }
   let rulesRequest = 0;
@@ -139,8 +134,6 @@
   }
   window.addEventListener("focus",refreshAdminStatus);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAdminStatus();});
-  frame.addEventListener("load",()=>{frame.contentWindow.postMessage({type:"site-language",lang:siteLang},"*");frame.contentWindow.postMessage({type:"site-theme",theme:document.body.dataset.theme},"*");});
-  window.addEventListener("message",ev=>{if(ev.data?.type==="team-height"&&Number.isFinite(ev.data.height))frame.style.height=Math.max(850,Math.ceil(ev.data.height))+"px";});
   $("year").textContent=new Date().getFullYear();
   setLanguage(storedLang);
   setTheme(storedTheme);

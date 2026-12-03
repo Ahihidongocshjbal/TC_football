@@ -40,3 +40,33 @@ Do NOT rerun the full `setup.sql` on an existing project; run only `rules_markdo
 7. Use `Tải file .md` to download the current Markdown source.
 
 The `.md` file remains plain text. The database is the live published source after saving.
+
+
+## Player Overall + Admin Team Draft relocation
+
+This update adds:
+- A public `Overall` page that lists every player in the shared player catalog.
+- A shared player profile popup with season appearances, total goals, individual awards and championship seasons.
+- Clickable player names and portraits in the public season viewer, Admin season tools and Team Draft results.
+- Team Draft embedded in Admin Dashboard. The standalone Team Draft page still requires an Admin session; its embedded mode is accepted only when framed by this site's `/admin/` page.
+- A separate historical goal-total table so Season 4's score sheet survives later roster edits.
+
+### Required database migration
+
+After the existing season database, live-update, award/player-catalog and public-viewer migrations have been applied:
+1. Open `supabase/player_overall_migration.sql`.
+2. Run the complete SQL in Supabase Dashboard → SQL Editor.
+3. Check the final query result. An empty `unmatched_player_name` result means all Season 4 scorers were matched to the shared player catalog.
+
+The migration creates `season_player_goal_totals`, opens read-only access to the public player catalog, and imports all 28 players from the supplied Season 4 score sheet, including zero-goal entries. The recorded goals sum to 25. It does not change Season 4's public season page or its match-goal event list.
+
+### Deployment
+
+Deploy the updated project files from this ZIP. In particular, keep these files together:
+- `index.html`, `css/player-profile.css`
+- `js/backend.js`, `js/main.js`, `js/i18n.js`, `js/season-view.js`, `js/player-profile.js`
+- `admin/index.html`, `admin/admin.js`, `admin/admin.css`, `admin/seasons.js`
+- `team-draft.html`
+- `supabase/player_overall_migration.sql`
+
+Team Draft's randomization, draft backup/restore, team confirmation, fixture generation and database RPC calls are intentionally unchanged. The only Team Draft behavior changes are the embedded Admin access gate and the shared profile popup for player names.

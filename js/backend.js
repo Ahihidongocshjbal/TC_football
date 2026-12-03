@@ -362,6 +362,105 @@
         }))
       };
     },
+    async getPublicPlayerProfiles() {
+      if (!client) throw new Error(UI.t("Chưa kết nối database."));
+      const requests = await Promise.all([
+        client.from("players").select("id, display_name, photo_url").order("display_name", { ascending: true }),
+        client.from("seasons").select("id, season_number, title, status, translations").order("season_number", { ascending: true }),
+        client.from("season_players").select("season_id, player_id, team_id, player_name"),
+        client.from("season_awards").select("season_id, award_type, player_id, recipient_name, team_id").order("sort_order", { ascending: true }),
+        client.from("season_teams").select("id, season_id, team_name"),
+        client.from("season_match_goals").select("season_id, player_id"),
+        client.from("season_player_goal_totals").select("season_id, player_id, goals_scored")
+      ]);
+      const failed = requests.find(result => result.error);
+      if (failed) throw failed.error;
+
+      const [players, seasons, seasonPlayers, awards, teams, goalEvents, manualGoals] = requests.map(result => result.data || []);
+      const seasonById = new Map(seasons.map(season => [season.id, season]));
+      const teamById = new Map(teams.map(team => [team.id, team]));
+      const normalize = value => String(value || "").toLowerCase().replace(/\s+/g, " ").trim();
+      const playerByName = new Map(players.map(player => [normalize(player.display_name), player]));
+      const playerRows = new Map(players.map(player => [player.id, {
+        ...player, appearances: new Map(), awardRows: [], championSeasons: new Map(), eventGoals: new Map(), manualGoals: new Map()
+      }]));
+
+      for (const row of seasonPlayers) {
+        const profile = (row.player_id && playerRows.get(row.player_id)) || playerByName.get(normalize(row.player_name));
+        if (!profile) continue;
+        const season = seasonById.get(row.season_id);
+        if (!season) continue;
+        profile.appearances.set(row.season_id, { season, team_id: row.team_id });
+      }
+
+      for (const row of goalEvents) {
+        if (!row.player_id || !playerRows.has(row.player_id)) continue;
+        const profile = playerRows.get(row.player_id);
+        const season = seasonById.get(row.season_id);
+        if (season && !profile.appearances.has(row.season_id)) profile.appearances.set(row.season_id, { season, team_id: null });
+        profile.eventGoals.set(row.season_id, (profile.eventGoals.get(row.season_id) || 0) + 1);
+      }
+
+      for (const row of manualGoals) {
+        if (!row.player_id || !playerRows.has(row.player_id)) continue;
+        const profile = playerRows.get(row.player_id);
+        const season = seasonById.get(row.season_id);
+        if (season && !profile.appearances.has(row.season_id)) profile.appearances.set(row.season_id, { season, team_id: null });
+        profile.manualGoals.set(row.season_id, Math.max(0, Number(row.goals_scored) || 0));
+      }
+
+      for (const award of awards) {
+        const season = seasonById.get(award.season_id);
+        if (!season) continue;
+        if (award.award_type === "champion") {
+          const winningTeam = teamById.get(award.team_id) ||
+            teams.find(team => team.season_id === award.season_id && normalize(team.team_name) === normalize(award.recipient_name));
+          if (!winningTeam) continue;
+          for (const profile of playerRows.values()) {
+            const appearance = profile.appearances.get(award.season_id);
+            if (appearance?.team_id === winningTeam.id) profile.championSeasons.set(award.season_id, season);
+          }
+          continue;
+        }
+        const player = (award.player_id && playerRows.get(award.player_id)) || playerByName.get(normalize(award.recipient_name));
+        if (player) {
+          if (!player.appearances.has(award.season_id)) player.appearances.set(award.season_id, { season, team_id: null });
+          player.awardRows.push({ season_id: award.season_id, season, award_type: award.award_type });
+        }
+      }
+
+      const awardLabels = {
+        top_scorer: UI.t("Vua phá lưới"),
+        best_player: UI.t("Cầu thủ xuất sắc nhất"),
+        best_goalkeeper: UI.t("Thủ môn xuất sắc nhất")
+      };
+      return [...playerRows.values()].map(profile => {
+        let totalGoals = 0;
+        for (const seasonId of profile.appearances.keys()) {
+          const eventCount = profile.eventGoals.get(seasonId) || 0;
+          totalGoals += Math.max(eventCount, profile.manualGoals.get(seasonId) || 0);
+        }
+        return {
+          id: profile.id,
+          display_name: profile.display_name,
+          photo_url: profile.photo_url || "",
+          season_count: profile.appearances.size,
+          total_goals: totalGoals,
+          seasons: [...profile.appearances.values()].map(item => ({
+            id: item.season.id, season_number: item.season.season_number,
+            title: item.season.title, status: item.season.status, translations: item.season.translations
+          })).sort((a,b) => a.season_number - b.season_number),
+          awards: profile.awardRows.map(item => ({
+            season_id: item.season_id, season_number: item.season.season_number,
+            season_title: item.season.title, award_type: item.award_type,
+            label: awardLabels[item.award_type] || item.award_type
+          })).sort((a,b) => a.season_number - b.season_number),
+          champion_seasons: [...profile.championSeasons.values()].map(season => ({
+            id: season.id, season_number: season.season_number, title: season.title, translations: season.translations
+          })).sort((a,b) => a.season_number - b.season_number)
+        };
+      }).sort((a,b) => a.display_name.localeCompare(b.display_name, "vi"));
+    },
     async listSeasons() {
       if (!client) throw new Error(UI.t("Chưa kết nối database."));
       if (!(await isAdmin())) throw new Error(UI.t("Phiên đăng nhập không có quyền admin."));

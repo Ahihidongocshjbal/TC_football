@@ -38,11 +38,13 @@
     $("overviewPanel").hidden = false;
     $("rulesPanel").hidden = true;
     $("seasonsPanel").hidden = true;
+    $("teamDraftPanel").hidden = true;
   }
 
   function showRulesEditor() {
     $("overviewPanel").hidden = true;
     $("seasonsPanel").hidden = true;
+    $("teamDraftPanel").hidden = true;
     $("rulesPanel").hidden = false;
     if (!editorLoaded) loadEditor();
   }
@@ -50,8 +52,21 @@
   function showSeasonsManager() {
     $("overviewPanel").hidden = true;
     $("rulesPanel").hidden = true;
+    $("teamDraftPanel").hidden = true;
     $("seasonsPanel").hidden = false;
     window.TFCSeasons?.openHome();
+  }
+
+  function showTeamDraft() {
+    $("overviewPanel").hidden = true;
+    $("rulesPanel").hidden = true;
+    $("seasonsPanel").hidden = true;
+    $("teamDraftPanel").hidden = false;
+    const frame = $("teamDraftAdminFrame");
+    if (!frame.dataset.loaded) {
+      frame.src = `../team-draft.html?embedded=1&lang=${encodeURIComponent(TFCContent.lang())}`;
+      frame.dataset.loaded = "true";
+    }
   }
 
   function showDashboard() {
@@ -143,6 +158,8 @@
 
   $("openRulesEditor").addEventListener("click", showRulesEditor);
   $("openSeasonsManager").addEventListener("click", showSeasonsManager);
+  $("openTeamDraft").addEventListener("click", showTeamDraft);
+  $("backToOverviewFromTeamDraft").addEventListener("click", showOverview);
   $("backToOverviewFromRules").addEventListener("click", showOverview);
   $("backToOverviewFromSeasons").addEventListener("click", showOverview);
 
@@ -212,6 +229,13 @@
       saveButton.disabled = false;
       saveButton.textContent = UI.t("Lưu thay đổi");
     }
+  });
+
+  window.addEventListener("message", event => {
+    if (event.origin !== location.origin || event.data?.type !== "team-height") return;
+    const frame = $("teamDraftAdminFrame");
+    if (!frame || !Number.isFinite(event.data.height)) return;
+    frame.style.height = `${Math.max(900, Math.ceil(event.data.height))}px`;
   });
 
   (async () => {

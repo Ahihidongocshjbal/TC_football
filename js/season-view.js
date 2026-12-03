@@ -92,9 +92,13 @@
     return map;
   };
   const initials = name => String(name || "?").trim().split(/\s+/).slice(-2).map(part => part[0] || "").join("").toUpperCase();
-  const avatar = (url, name, className="season-avatar") => {
+  const playerLabel = (name, playerId, className="") => playerId
+    ? `<button type="button" class="player-name-trigger ${className}" data-player-profile="${esc(playerId)}">${esc(name)}</button>`
+    : `<span class="${className}">${esc(name)}</span>`;
+  const avatar = (url, name, className="season-avatar", playerId=null) => {
     const safe = safeHttpUrl(url);
-    return safe ? `<img class="${className}" src="${esc(safe)}" alt="${esc(name)}" loading="lazy">` : `<span class="${className} season-avatar-fallback" aria-label="${esc(name)}">${esc(initials(name))}</span>`;
+    const visual = safe ? `<img class="${className}" src="${esc(safe)}" alt="${esc(name)}" loading="lazy">` : `<span class="${className} season-avatar-fallback" aria-label="${esc(name)}">${esc(initials(name))}</span>`;
+    return playerId ? `<button type="button" class="player-avatar-button" data-player-profile="${esc(playerId)}" aria-label="${esc(name)}">${visual}</button>` : visual;
   };
   const youtubeEmbed = raw => {
     const urlText = safeHttpUrl(raw);
@@ -204,7 +208,7 @@
       ${bundle.teams.map(team => {
         const players = rosterMap.get(team.id) || [];
         return `<article class="season-team-card"><header><h3>${esc(team.team_name)}</h3>${team.group_name ? `<span>${esc(fixed(team.group_name))}</span>` : ""}</header>
-          ${players.length ? `<div class="season-roster-grid">${players.map(player => `<div class="season-roster-player">${avatar(player.photo_url, player.player_name)}<span>${esc(player.player_name)}</span>${player.position ? `<small>${esc(fixed(player.position))}</small>` : ""}</div>`).join("")}</div>` : `<p class="season-muted">${esc(t("noPlayers"))}</p>`}
+          ${players.length ? `<div class="season-roster-grid">${players.map(player => `<div class="season-roster-player">${avatar(player.photo_url, player.player_name, "season-avatar", player.player_id)}${playerLabel(player.player_name, player.player_id)}${player.position ? `<small>${esc(fixed(player.position))}</small>` : ""}</div>`).join("")}</div>` : `<p class="season-muted">${esc(t("noPlayers"))}</p>`}
         </article>`;
       }).join("")}
     </div></section>`;
@@ -251,7 +255,7 @@
       const playerAward = ["top_scorer","best_player","best_goalkeeper"].includes(award.award_type);
       const photo = award.photo_url;
       const name = award.recipient_name || (award.award_type === "champion" ? "" : "—");
-      return `<article class="season-award-card season-award-card-${esc(award.award_type)}"><span class="season-award-icon">${award.award_type === "champion" ? "🏆" : award.award_type === "top_scorer" ? "⚽" : award.award_type === "best_player" ? "🌟" : "🧤"}</span><small>${esc(t(award.award_type))}</small><div class="season-award-recipient">${playerAward ? avatar(photo,name,"season-award-avatar") : ""}<strong>${esc(name)}</strong></div>${award.detail ? `<span class="season-award-detail">${esc(fixed(award.detail))}</span>` : ""}</article>`;
+      return `<article class="season-award-card season-award-card-${esc(award.award_type)}"><span class="season-award-icon">${award.award_type === "champion" ? "🏆" : award.award_type === "top_scorer" ? "⚽" : award.award_type === "best_player" ? "🌟" : "🧤"}</span><small>${esc(t(award.award_type))}</small><div class="season-award-recipient">${playerAward ? avatar(photo,name,"season-award-avatar",award.player_id) : ""}<strong>${playerAward ? playerLabel(name,award.player_id) : esc(name)}</strong></div>${award.detail ? `<span class="season-award-detail">${esc(fixed(award.detail))}</span>` : ""}</article>`;
     }).join("")}</div></section>`;
   }
 
@@ -284,7 +288,7 @@
     if (!scorers.length) return "";
     const thirdScore = scorers[Math.min(2, scorers.length-1)].goals;
     const top = scorers.filter(player => player.goals >= thirdScore);
-    return `<section class="season-panel"><header class="season-panel-head"><h2>${esc(t("topScorers"))}</h2></header><div class="season-top-scorers">${top.map((player,index) => `<article class="season-top-scorer"><span class="season-scorer-rank">${index+1}</span>${avatar(player.photo_url,player.player_name,"season-scorer-avatar")}<strong>${esc(player.player_name)}</strong><b>${player.goals} ${esc(t("goals"))}</b></article>`).join("")}</div></section>`;
+    return `<section class="season-panel"><header class="season-panel-head"><h2>${esc(t("topScorers"))}</h2></header><div class="season-top-scorers">${top.map((player,index) => `<article class="season-top-scorer"><span class="season-scorer-rank">${index+1}</span>${avatar(player.photo_url,player.player_name,"season-scorer-avatar",player.player_id)}<strong>${playerLabel(player.player_name,player.player_id)}</strong><b>${player.goals} ${esc(t("goals"))}</b></article>`).join("")}</div></section>`;
   }
 
   function renderLiveMatch(bundle) {
@@ -300,11 +304,11 @@
     const sideRoster = teamId => rosterMap.get(teamId) || [];
     const renderGoalList = teamId => {
       const list = sideGoals(teamId);
-      return list.length ? `<ul class="season-live-goal-list">${list.map(goal => `<li>${avatar(goal.player_photo_url,goal.player_name,"season-goal-avatar")}<span>${esc(goal.player_name)}</span></li>`).join("")}</ul>` : `<p class="season-muted">${esc(t("noScore"))}</p>`;
+      return list.length ? `<ul class="season-live-goal-list">${list.map(goal => `<li>${avatar(goal.player_photo_url,goal.player_name,"season-goal-avatar",goal.player_id)}${playerLabel(goal.player_name,goal.player_id)}</li>`).join("")}</ul>` : `<p class="season-muted">${esc(t("noScore"))}</p>`;
     };
     const renderLiveRoster = teamId => {
       const players = sideRoster(teamId);
-      return players.length ? `<div class="season-live-roster">${players.map(player => `<div class="season-live-roster-player">${avatar(player.photo_url,player.player_name,"season-live-roster-avatar")}<span>${esc(player.player_name)}</span></div>`).join("")}</div>` : `<p class="season-muted">${esc(t("noPlayers"))}</p>`;
+      return players.length ? `<div class="season-live-roster">${players.map(player => `<div class="season-live-roster-player">${avatar(player.photo_url,player.player_name,"season-live-roster-avatar",player.player_id)}${playerLabel(player.player_name,player.player_id)}</div>`).join("")}</div>` : `<p class="season-muted">${esc(t("noPlayers"))}</p>`;
     };
     const hasScore = current.home_score !== null && current.away_score !== null;
     return `<section class="season-panel season-current-match"><header class="season-panel-head"><h2>${esc(t("currentMatch"))}</h2><span class="season-live-pill ${current.status === "in_progress" ? "" : "is-waiting"}"><i></i>${current.status === "in_progress" ? esc(t("live")) : current.status === "cancelled" ? esc(t("cancelledMatch")) : current.status === "postponed" ? esc(t("postponed")) : esc(t("scheduled"))}</span></header>

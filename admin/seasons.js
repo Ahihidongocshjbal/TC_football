@@ -193,8 +193,8 @@
     }
     container.innerHTML = players.map(player => `
       <div class="player-catalog-item">
-        ${player.photo_url ? `<img src="${escapeHtml(player.photo_url)}" alt="" loading="lazy">` : `<span class="catalog-placeholder" aria-hidden="true">👤</span>`}
-        <span>${escapeHtml(player.display_name)}</span>
+        ${player.photo_url ? `<img src="${escapeHtml(player.photo_url)}" alt="" loading="lazy" data-player-profile="${escapeHtml(player.id)}">` : `<span class="catalog-placeholder" aria-hidden="true" data-player-profile="${escapeHtml(player.id)}">👤</span>`}
+        <span data-player-profile="${escapeHtml(player.id)}" role="button" tabindex="0">${escapeHtml(player.display_name)}</span>
         ${!player.photo_url ? UI.msg`<button type="button" class="admin-secondary catalog-photo-button" data-catalog-photo="${escapeHtml(player.id)}">Thêm ảnh</button>` : ""}
       </div>
     `).join("");
@@ -248,8 +248,8 @@
     container.innerHTML = state.teams.map((team, index) => {
       const roster = team.players.map((player, playerIndex) => UI.msg`
         <div class="roster-chip">
-          <img src="${escapeHtml(player.photo_url || "../images/player-placeholder.svg")}" alt="" loading="lazy">
-          <span>${escapeHtml(player.display_name)}</span>
+          <img src="${escapeHtml(player.photo_url || "../images/player-placeholder.svg")}" alt="" loading="lazy" data-player-profile="${escapeHtml(player.player_id)}">
+          <span data-player-profile="${escapeHtml(player.player_id)}" role="button" tabindex="0">${escapeHtml(player.display_name)}</span>
           <button type="button" data-action="remove-player" data-team-key="${escapeHtml(team.key)}" data-player-index="${playerIndex}" aria-label="Xóa cầu thủ">×</button>
         </div>
       `).join("");
@@ -360,8 +360,8 @@
 
     selectedWrap.innerHTML = selectedPlayers.map(player => UI.msg`
       <span class="award-player-chip">
-        <img src="${escapeHtml(player.photo_url || "../images/player-placeholder.svg")}" alt="" loading="lazy">
-        <span>${escapeHtml(player.display_name)}</span>
+        <img src="${escapeHtml(player.photo_url || "../images/player-placeholder.svg")}" alt="" loading="lazy" data-player-profile="${escapeHtml(player.id)}">
+        <span data-player-profile="${escapeHtml(player.id)}" role="button" tabindex="0">${escapeHtml(player.display_name)}</span>
         <button type="button" data-award-remove="${type}" data-player-id="${escapeHtml(player.id)}" aria-label="Bỏ ${escapeHtml(player.display_name)}">×</button>
       </span>
     `).join("");
@@ -380,8 +380,8 @@
       optionsWrap.innerHTML = availablePlayers.map(player => UI.msg`
         <button type="button" class="award-player-option" role="option"
           data-award-select="${type}" data-player-id="${escapeHtml(player.id)}">
-          <img src="${escapeHtml(player.photo_url || "../images/player-placeholder.svg")}" alt="" loading="lazy">
-          <span>${escapeHtml(player.display_name)}</span>
+          <img src="${escapeHtml(player.photo_url || "../images/player-placeholder.svg")}" alt="" loading="lazy" data-player-profile="${escapeHtml(player.id)}">
+          <span data-player-profile="${escapeHtml(player.id)}" role="button" tabindex="0">${escapeHtml(player.display_name)}</span>
           <small>Chọn</small>
         </button>
       `).join("");
@@ -1054,7 +1054,7 @@
       const goalRows = goals.map(goal => {
         const teamName = teamsById.get(goal.team_id)?.team_name || UI.t("Đội");
         return `<div class="live-goal-event">
-          <span>⚽ ${escapeHtml(goal.player_name)} <small>(${escapeHtml(teamName)})</small></span>
+          <span>⚽ <span data-player-profile="${escapeHtml(goal.player_id)}" role="button" tabindex="0">${escapeHtml(goal.player_name)}</span> <small>(${escapeHtml(teamName)})</small></span>
           ${canEdit ? UI.msg`<button type="button" class="text-danger-button" data-action="remove-live-goal" data-goal-id="${escapeHtml(goal.id)}" title="Gỡ bàn thắng">Gỡ</button>` : ""}
         </div>`;
       }).join("");

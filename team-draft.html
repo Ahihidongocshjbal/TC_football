@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Truechip Football Championship — Random chia team</title>
+<link rel="stylesheet" href="./css/player-profile.css">
 <style>
 :root{
-  --bg:#0b1016;--panel:#121a23;--panel2:#17212c;--line:#263442;--text:#edf3f8;--muted:#92a2b2;
-  --accent:#7ee0b8;--accent2:#47c99a;--danger:#ff7777;--shadow:0 16px 45px rgba(0,0,0,.24);
+  --bg:#0b1016;--panel:#121a23;--panel2:#17212c;--surface:#121a23;--surface-2:#17212c;--surface-3:#22313e;--line:#263442;--text:#edf3f8;--muted:#92a2b2;
+  --accent:#7ee0b8;--accent-strong:#47c99a;--accent2:#47c99a;--danger:#ff7777;--shadow:0 16px 45px rgba(0,0,0,.24);
   --s:#ff8585;--a:#ffc184;--play:#ffe28a;--tank:#e5f78a;--gift:#a7f28b;--gk:#92c9ff;
 }
 *{box-sizing:border-box}
@@ -157,7 +158,22 @@ body[data-theme="light"] .workflow-save-row{background:#edf8f2}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./js/supabase-config.js"></script><script src="./js/media-config.js"></script><script src="./js/content-i18n.js"></script><script src="./js/ui-i18n.js"></script><script src="./js/backend.js"></script>
-<script>document.documentElement.style.visibility='hidden';window.addEventListener('DOMContentLoaded',async()=>{try{if(await window.TFC.isAdmin()){document.documentElement.style.visibility='visible';}else{window.top.location.href='./index.html';}}catch(e){window.top.location.href='./index.html';}});</script>
+<script>
+const embeddedAdminContext = (() => {
+  if (new URLSearchParams(location.search).get("embedded") !== "1" || window.top === window) return false;
+  try {
+    const parentUrl = new URL(document.referrer);
+    return parentUrl.origin === location.origin && /\/admin\/(?:index\.html)?$/.test(parentUrl.pathname);
+  } catch (_) { return false; }
+})();
+document.documentElement.style.visibility = "hidden";
+window.addEventListener("DOMContentLoaded", async () => {
+  try {
+    if (embeddedAdminContext || await window.TFC.isAdmin()) document.documentElement.style.visibility = "visible";
+    else window.top.location.href = "./index.html";
+  } catch (_) { window.top.location.href = "./index.html"; }
+});
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -709,7 +725,7 @@ function render(){
  $('teams').style.gridTemplateColumns='repeat(auto-fit,minmax(220px,1fr))';
  $('teams').innerHTML=state.teams.map((team,ti)=>{
   let players=team.players;let power=teamScore(team);
-  let body=players.length?players.map(p=>`<div class="player"><span class="player-name">${escapeHtml(p.name)}</span><span class="tier-tag" style="background:${p.color}">${escapeHtml(tdT(({s:'tierS',a:'tierA',play:'tierPlay',tank:'tierTank',gift:'tierGift',gk:'tierGk'})[p.id]))}</span></div>`).join(''):`<div class="empty">${tdT('noPlayer')}</div>`;
+  let body=players.length?players.map(p=>`<div class="player"><span class="player-name" data-player-name="${escapeHtml(p.name)}" role="button" tabindex="0">${escapeHtml(p.name)}</span><span class="tier-tag" style="background:${p.color}">${escapeHtml(tdT(({s:'tierS',a:'tierA',play:'tierPlay',tank:'tierTank',gift:'tierGift',gk:'tierGk'})[p.id]))}</span></div>`).join(''):`<div class="empty">${tdT('noPlayer')}</div>`;
   let outfield=players.filter(p=>p.id!=='gk').length;
   return `<div class="team"><div class="team-head"><strong>${escapeHtml(team.name || tdT('teamName',{n:ti+1}))}</strong><span class="power">${power} ${tdT('points')}</span></div><div class="team-body">${body}</div><div class="team-foot"><span>${tdT('playerLabel',{n:outfield,gk:players.length-outfield})}</span><span>${tdT('teamCount',{n:players.length})}</span></div></div>`;
  }).join('');
@@ -1888,7 +1904,7 @@ $("draftImportFile").addEventListener("change",async()=>{
 for(const type of ["input","change","click"]) document.addEventListener(type,()=>persistDraft());
 window.addEventListener("pagehide",persistDraft);
 window.addEventListener("DOMContentLoaded",async()=>{
-  try { if(!(await window.TFC.isAdmin())) return; } catch(e) { return; }
+  try { if(!embeddedAdminContext && !(await window.TFC.isAdmin())) return; } catch(e) { if(!embeddedAdminContext) return; }
   try {
     const raw=localStorage.getItem(DRAFT_STORAGE_KEY);
     if(raw){restoreDraft(JSON.parse(raw));draftBackupStatus(draftNotice("Đã khôi phục draft tự lưu.","Autosaved draft restored."));}
@@ -1926,5 +1942,6 @@ window.addEventListener("DOMContentLoaded",async()=>{
  requestAnimationFrame(()=>requestAnimationFrame(report));
 })();
 </script>
+<script src="./js/player-profile.js"></script>
 </body>
 </html>
