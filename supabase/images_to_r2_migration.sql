@@ -9,7 +9,7 @@
 do $$
 declare
   old_prefix constant text := 'https://wyvebldkuvrkokjkkksw.supabase.co/storage/v1/object/public/season-media/';
-  new_prefix constant text := 'https://REPLACE_WITH_YOUR_R2_PUBLIC_URL/'; -- must end with a single slash
+  new_prefix constant text := 'https://pub-37f930e7ebac4b9ba2fcf742925f9a7b.r2.dev/'; -- must end with a single slash
   rec record;
 begin
   for rec in
