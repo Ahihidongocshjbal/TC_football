@@ -13,6 +13,8 @@
   let profiles = null;
   let loadPromise = null;
   let searchTerm = "";
+  let activeProfileId = null;
+  let activeProfile = null;
 
   function ensureModal() {
     let modal = $("playerProfileModal");
@@ -23,7 +25,7 @@
     modal.hidden = true;
     modal.innerHTML = `
       <section class="player-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="playerProfileName">
-        <button type="button" class="player-profile-close" data-profile-close aria-label="Close">×</button>
+        <button type="button" class="player-profile-close" data-profile-close aria-label="${esc(text("Đóng","Close"))}">×</button>
         <div id="playerProfileContent"></div>
       </section>`;
     modal.addEventListener("click", event => {
@@ -61,13 +63,14 @@
     const awards = profile.awards || [];
     const champions = profile.champion_seasons || [];
     const content = $("playerProfileContent");
+    activeProfile = profile;
+    activeProfileId = profile.id;
     content.innerHTML = `
       <header class="player-profile-heading">
         ${renderAvatar(profile, "player-profile-hero-avatar")}
         <div class="player-profile-heading-copy">
-          <p class="player-profile-eyebrow">TRUECHIP FOOTBALL · PLAYER PROFILE</p>
+          <p class="player-profile-eyebrow">${text("HỒ SƠ CẦU THỦ","PLAYER PROFILE")}</p>
           <h2 id="playerProfileName">${esc(profile.display_name)}</h2>
-          <span>${text("Hồ sơ cầu thủ","Player profile")}</span>
         </div>
       </header>
       <div class="player-profile-stats">
@@ -89,6 +92,8 @@
         ${(profile.seasons || []).length ? `<div class="player-profile-champions">${profile.seasons.map(season => `<span>${esc(seasonLabel(season))}</span>`).join("")}</div>` : `<p class="player-profile-empty">${text("Chưa có dữ liệu tham dự mùa giải.","No season participation data.")}</p>`}
       </section>`;
     const modal = ensureModal();
+    const closeButton = modal.querySelector("[data-profile-close]");
+    if (closeButton) closeButton.setAttribute("aria-label", text("Đóng","Close"));
     modal.hidden = false;
     document.body.classList.add("player-profile-open");
     modal.querySelector(".player-profile-close")?.focus();
@@ -98,22 +103,31 @@
     const modal = $("playerProfileModal");
     if (!modal) return;
     modal.hidden = true;
+    activeProfileId = null;
+    activeProfile = null;
     document.body.classList.remove("player-profile-open");
   }
 
   async function loadProfiles(force = false) {
+    if (loadPromise) return loadPromise;
     if (profiles && !force) return profiles;
-    if (loadPromise && !force) return loadPromise;
-    loadPromise = window.TFC.getPublicPlayerProfiles().then(rows => {
+    const request = window.TFC.getPublicPlayerProfiles().then(rows => {
       profiles = Array.isArray(rows) ? rows : [];
       return profiles;
-    }).finally(() => { loadPromise = null; });
-    return loadPromise;
+    });
+    loadPromise = request;
+    try {
+      return await request;
+    } finally {
+      if (loadPromise === request) loadPromise = null;
+    }
   }
 
   async function openProfile(playerIdOrName) {
     try {
-      const rows = await loadProfiles();
+      // Always fetch the latest scorer events so ongoing-season goals appear
+      // immediately after an admin records a goal in the live match workspace.
+      const rows = await loadProfiles(true);
       const wanted = String(playerIdOrName || "");
       const normalize = value => String(value || "").toLowerCase().replace(/\s+/g, " ").trim();
       const normalizeLoose = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/\s+/g, " ").trim();
@@ -162,9 +176,10 @@
   async function showOverall() {
     const grid = $("overallPlayerGrid");
     if (!grid) return;
-    if (!profiles) grid.innerHTML = `<p class="overall-state">${text("Đang tải danh sách cầu thủ...","Loading player directory...")}</p>`;
+    grid.innerHTML = `<p class="overall-state">${text("Đang tải danh sách cầu thủ...","Loading player directory...")}</p>`;
     try {
-      await loadProfiles();
+      // Re-entering the directory refreshes live stats without requiring a page reload.
+      await loadProfiles(true);
       renderOverall();
     } catch (error) {
       console.error("Could not load player directory:", error);
@@ -198,11 +213,38 @@
     renderOverall();
   });
 
+  async function refreshVisibleProfiles() {
+    const modalIsOpen = $("playerProfileModal")?.hidden === false;
+    const profileId = modalIsOpen ? activeProfileId : null;
+    const directoryIsOpen = $("overallView")?.hidden === false;
+    if (!profileId && !directoryIsOpen) return;
+    try {
+      const rows = await loadProfiles(true);
+      if (profileId && activeProfileId === profileId && $("playerProfileModal")?.hidden === false) {
+        const fresh = rows.find(item => item.id === profileId);
+        if (fresh) renderProfile(fresh);
+      } else if (directoryIsOpen && $("overallView")?.hidden === false) {
+        renderOverall();
+      }
+    } catch (error) {
+      console.warn("Could not refresh visible player profiles:", error);
+    }
+  }
+
+  window.addEventListener("focus", refreshVisibleProfiles);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshVisibleProfiles();
+  });
+
   window.TFCPlayerProfiles = {
     load: loadProfiles,
     open: openProfile,
     close: closeProfile,
     showOverall,
+    setLanguage: () => {
+      if (activeProfile) renderProfile(activeProfile);
+      if ($("overallView")?.hidden === false) renderOverall();
+    },
     refresh: async () => { await loadProfiles(true); renderOverall(); }
   };
   ensureModal();

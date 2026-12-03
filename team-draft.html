@@ -108,7 +108,7 @@ body[data-theme="light"] .notice strong{color:#1d4b35}
 .draft-modal-close{display:grid;place-items:center;flex:0 0 36px;padding:0;line-height:1;width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:#22313e;color:#fff;font-size:24px;cursor:pointer}
 .draft-modal-card input[type=text],.draft-modal-card input[type=file]{width:100%;min-height:42px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d151d;color:var(--text)}
 .draft-modal-preview{display:flex;justify-content:center}
-.draft-modal-preview img{max-width:150px;max-height:150px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.draft-modal-preview img{max-width:150px;max-height:150px;object-fit:cover;object-position:center bottom;border-radius:12px;border:1px solid var(--line)}
 .draft-modal-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .missing-player-trigger{margin-top:8px}
 body[data-theme="light"] .draft-modal-card{background:#fff}
@@ -346,7 +346,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     <div class="draft-modal-heading">
       <div>
         <h3 data-i18n="createPlayerTitle">Tạo cầu thủ mới</h3>
-        <p class="sub" data-i18n="createPlayerSub">Thêm vào danh mục cầu thủ dùng chung, giống chức năng ở trang Tổng quan.</p>
+        <p class="sub" data-i18n="createPlayerSub">Thêm vào danh mục cầu thủ dùng chung, giống chức năng ở trang Hồ sơ cầu thủ.</p>
       </div>
       <button type="button" class="draft-modal-close" id="draftClosePlayerModal" aria-label="Đóng"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8m0-8l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
@@ -435,7 +435,7 @@ const TEAM_DRAFT_I18N = {
   createPlayerName:"Tên cầu thủ",createPlayerPhoto:"Hình cầu thủ (không bắt buộc)",createPlayerSave:"Lưu cầu thủ",
   createPlayerHint:"Tên được lấy từ danh sách chia team. Nếu sai chính tả, hãy đóng cửa sổ và sửa tên trong danh sách.",
   createPlayerPhotoHint:"Có thể bổ sung ảnh sau. JPG, PNG, WEBP hoặc GIF · tối đa 10 MB.",createPlayerTitle:"Tạo cầu thủ mới",
-  createPlayerSub:"Thêm vào danh mục cầu thủ dùng chung, giống chức năng ở trang Tổng quan.",
+  createPlayerSub:"Thêm vào danh mục cầu thủ dùng chung, giống chức năng ở trang Hồ sơ cầu thủ.",
   draftExport:"Xuất draft JSON",draftImport:"Nhập draft JSON",clearPhoto:"Bỏ ảnh đã chọn",
   createPlayerCancel:"Hủy",createPlayerClose:"Đóng",creatingPlayer:"Đang lưu cầu thủ...",
   missingPlayersPanelTitle:"Cầu thủ chưa có trong database",
@@ -507,7 +507,7 @@ const TEAM_DRAFT_I18N = {
   createPlayerName:"Player name",createPlayerPhoto:"Player photo (optional)",createPlayerSave:"Save player",
   createPlayerHint:"The name is taken from the team-draw roster. If it is misspelled, close this dialog and fix it in the roster.",
   createPlayerPhotoHint:"Add a photo later if needed. JPG, PNG, WEBP or GIF · 10 MB maximum.",createPlayerTitle:"Create new player",
-  createPlayerSub:"Add this player to the shared player catalog, like the Overview page.",
+  createPlayerSub:"Add this player to the shared player catalog, like the Player Profiles page.",
   draftExport:"Export draft JSON",draftImport:"Import draft JSON",clearPhoto:"Remove selected photo",
   createPlayerCancel:"Cancel",createPlayerClose:"Close",creatingPlayer:"Saving player...",
   missingPlayersPanelTitle:"Players missing from the database",

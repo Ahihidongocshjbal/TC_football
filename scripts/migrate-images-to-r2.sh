@@ -9,7 +9,7 @@
 set -euo pipefail
 
 SOURCE_DIR="${1:-$HOME/Database/storage/season-media}"
-BUCKET="season-bucket"
+BUCKET="season-media"
 
 if [ ! -d "$SOURCE_DIR" ]; then
   echo "Source directory not found: $SOURCE_DIR" >&2

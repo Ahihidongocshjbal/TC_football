@@ -47,7 +47,7 @@
   }
 
   function setTheme(theme){const value=theme==="light"?"light":"dark";document.body.dataset.theme=value;$("themeIcon").textContent=value==="dark"?"☀️":"🌙";$("themeLabel").textContent=value==="dark"?siteT("light"):siteT("dark");localStorage.setItem("tfc-theme",value);}
-  function setLanguage(lang){applySiteLanguage(lang);localStorage.setItem("tfc-language",siteLang);$("languageFlag").src=siteLang==="vi"?"./images/homepage/vietnam.png":"./images/homepage/uk.png";$("languageCode").textContent=siteLang==="vi"?"VIE":"ENG";$("themeLabel").textContent=document.body.dataset.theme==="dark"?siteT("light"):siteT("dark");window.TFCSeasonView?.setLanguage(siteLang);if(currentView==="overall")window.TFCPlayerProfiles?.showOverall();updateAdminShortcut();if(currentView==="rules")loadPublishedRules();}
+  function setLanguage(lang){applySiteLanguage(lang);localStorage.setItem("tfc-language",siteLang);$("languageFlag").src=siteLang==="vi"?"./images/homepage/vietnam.png":"./images/homepage/uk.png";$("languageCode").textContent=siteLang==="vi"?"VIE":"ENG";$("themeLabel").textContent=document.body.dataset.theme==="dark"?siteT("light"):siteT("dark");window.TFCSeasonView?.setLanguage(siteLang);window.TFCPlayerProfiles?.setLanguage(siteLang);if(currentView==="overall")window.TFCPlayerProfiles?.showOverall();updateAdminShortcut();if(currentView==="rules")loadPublishedRules();}
   function hideViews(){[homeView,placeholderView,seasonView,overallView,rulesView].forEach(v=>{if(v)v.hidden=true;});window.TFCSeasonView?.hide();}
   async function showView(view, seasonId=null){
     currentView=view;document.body.classList.toggle("is-home",view==="home");hideViews();updateAdminShortcut();

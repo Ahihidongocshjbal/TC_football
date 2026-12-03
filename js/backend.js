@@ -370,14 +370,43 @@
         client.from("season_players").select("season_id, player_id, team_id, player_name"),
         client.from("season_awards").select("season_id, award_type, player_id, recipient_name, team_id").order("sort_order", { ascending: true }),
         client.from("season_teams").select("id, season_id, team_name"),
-        client.from("season_match_goals").select("season_id, player_id"),
-        client.from("season_player_goal_totals").select("season_id, player_id, goals_scored")
+        client.from("season_match_goals").select("season_id, match_id, team_id, player_id"),
+        client.from("season_player_goal_totals").select("season_id, player_id, goals_scored"),
+        client.from("season_matches").select("id, season_id, home_team_id, away_team_id, home_score, away_score")
       ]);
       const failed = requests.find(result => result.error);
       if (failed) throw failed.error;
 
-      const [players, seasons, seasonPlayers, awards, teams, goalEvents, manualGoals] = requests.map(result => result.data || []);
+      const [players, seasons, seasonPlayers, awards, teams, goalEvents, manualGoals, matches] = requests.map(result => result.data || []);
       const seasonById = new Map(seasons.map(season => [season.id, season]));
+
+      // Cross-check live scoreboards against the scorer events used for player totals.
+      // The live admin RPC writes one scorer event and increments the matching score
+      // atomically; any mismatch indicates data was edited outside that workflow.
+      const matchTeamGoalCounts = new Map();
+      for (const goal of goalEvents) {
+        const key = `${goal.match_id}:${goal.team_id}`;
+        matchTeamGoalCounts.set(key, (matchTeamGoalCounts.get(key) || 0) + 1);
+      }
+      const liveScoreMismatches = [];
+      for (const match of matches) {
+        if (seasonById.get(match.season_id)?.status !== "ongoing") continue;
+        for (const [side, teamId, score] of [
+          ["home", match.home_team_id, match.home_score],
+          ["away", match.away_team_id, match.away_score]
+        ]) {
+          const recordedGoals = matchTeamGoalCounts.get(`${match.id}:${teamId}`) || 0;
+          const displayedScore = Number(score ?? 0);
+          if (recordedGoals !== displayedScore) {
+            liveScoreMismatches.push({
+              match_id: match.id, side, scoreboard: displayedScore, scorer_events: recordedGoals
+            });
+          }
+        }
+      }
+      if (liveScoreMismatches.length) {
+        console.warn("[Player profiles] Live score/scorer mismatch. Player goal totals use recorded scorer events.", liveScoreMismatches);
+      }
       const teamById = new Map(teams.map(team => [team.id, team]));
       const normalize = value => String(value || "").toLowerCase().replace(/\s+/g, " ").trim();
       const playerByName = new Map(players.map(player => [normalize(player.display_name), player]));

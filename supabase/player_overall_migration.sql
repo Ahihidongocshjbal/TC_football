@@ -1,5 +1,5 @@
 -- ============================================================
--- TRUECHIP FOOTBALL: PLAYER OVERALL / PROFILE DATA
+-- TRUECHIP FOOTBALL: PLAYER PROFILES / PROFILE DATA
 -- Run once after seasons_admin_migration.sql,
 -- seasons_live_update_migration.sql and season_viewer_public_read_migration.sql.
 -- Safe to re-run.
@@ -47,7 +47,7 @@ on public.season_player_goal_totals for all to authenticated
 using (exists (select 1 from public.admin_users a where a.user_id = auth.uid()))
 with check (exists (select 1 from public.admin_users a where a.user_id = auth.uid()));
 
--- Overall is a public player directory, not just a list of players who have
+-- Player Profiles is a public player directory, not just a list of players who have
 -- already appeared in a published season. Public can select only the three
 -- profile fields; the private CDN object path remains authenticated-only.
 revoke select on public.players from anon, authenticated;

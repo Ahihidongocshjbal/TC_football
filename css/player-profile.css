@@ -1,4 +1,4 @@
-/* Shared player profile modal and Overall directory */
+/* Shared player profile modal and Player Profiles directory */
 .player-profile-open{overflow:hidden}
 .player-profile-backdrop{
   position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
@@ -16,7 +16,7 @@
   border-radius:11px;background:var(--surface-3,var(--panel2,#172431));color:var(--text,#edf4f7);font-size:25px;line-height:1
 }
 .player-profile-heading{display:flex;align-items:center;gap:20px;padding:8px 44px 22px 0}
-.player-profile-hero-avatar{width:132px;height:132px;flex:0 0 132px;object-fit:cover;border-radius:20px;border:1px solid var(--line);background:var(--surface-3)}
+.player-profile-hero-avatar{width:132px;height:132px;flex:0 0 132px;object-fit:cover;object-position:center bottom;border-radius:20px;border:1px solid var(--line);background:var(--surface-3)}
 .player-profile-avatar-fallback{display:grid;place-items:center;font-weight:900;color:var(--accent);background:var(--surface-3)}
 .player-profile-eyebrow{margin:0 0 6px;color:var(--accent);font-size:10px;font-weight:800;letter-spacing:1.6px}
 .player-profile-heading h2{margin:0;font-size:clamp(22px,4vw,30px);line-height:1.15;overflow-wrap:anywhere}
@@ -53,7 +53,7 @@
   text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.05);transition:transform .16s,border-color .16s,box-shadow .16s
 }
 .overall-player-card:hover{transform:translateY(-3px);border-color:var(--accent-strong);box-shadow:var(--shadow)}
-.overall-player-avatar{width:62px;height:62px;flex:0 0 62px;object-fit:cover;border-radius:14px;background:var(--surface-3);border:1px solid var(--line)}
+.overall-player-avatar{width:62px;height:62px;flex:0 0 62px;object-fit:cover;object-position:center bottom;border-radius:14px;background:var(--surface-3);border:1px solid var(--line)}
 .overall-player-copy{display:grid;gap:5px;min-width:0;flex:1}
 .overall-player-copy strong{font-size:14px;overflow-wrap:anywhere}
 .overall-player-copy small{font-size:10px;color:var(--muted)}

@@ -42,14 +42,14 @@ Do NOT rerun the full `setup.sql` on an existing project; run only `rules_markdo
 The `.md` file remains plain text. The database is the live published source after saving.
 
 
-## Player Overall + Admin Team Draft relocation
+## Player Profiles + Admin Team Draft relocation
 
 This update adds:
-- A public `Overall` page that lists every player in the shared player catalog.
-- A shared player profile popup with season appearances, total goals, individual awards and championship seasons.
+- A public `Player Profiles` page (`Hồ sơ cầu thủ` in Vietnamese) that lists every player in the shared player catalog.
+- A shared bilingual player profile popup with season appearances, total goals, individual awards and championship seasons.
 - Clickable player names and portraits in the public season viewer, Admin season tools and Team Draft results.
 - Team Draft embedded in Admin Dashboard. The standalone Team Draft page still requires an Admin session; its embedded mode is accepted only when framed by this site's `/admin/` page.
-- A separate historical goal-total table so Season 4's score sheet survives later roster edits.
+- A separate historical goal-total table so Season 4's score sheet survives later roster edits. Player profiles refresh scorer events when opened and cross-check ongoing match scores against recorded scorer events.
 
 ### Required database migration
 
