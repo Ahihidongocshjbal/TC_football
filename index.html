@@ -20,6 +20,7 @@
       </a>
       <div class="header-actions">
         <div class="admin-controls" id="adminControls">
+          <img src="./images/homepage/truechip_logo.png" alt="" class="admin-controls-logo" onerror="this.hidden=true">
           <button class="admin-button" type="button" id="adminShortcut" data-i18n="adminLogin" hidden>Đăng nhập admin</button>
           <button class="admin-logout-button" type="button" id="adminLogout" hidden>Đăng xuất</button>
         </div>
@@ -63,34 +64,32 @@
 
     <main>
       <section class="home-view" id="homeView">
-        <section class="hero-banner" aria-label="Championship banner">
-          <img src="./images/homepage/banner.png" alt="Truechip Football Championship banner" class="banner-image" id="bannerImage" onerror="this.style.display='none'" >
+        <div class="home-ball-decor" aria-hidden="true">
+          <canvas id="homeBallCanvas" class="home-ball-decor-canvas"></canvas>
+        </div>
+        <div class="home-layout">
+          <div class="home-intro">
+            <p class="section-eyebrow" data-i18n="welcomeEyebrow">WELCOME TO THE CHAMPIONSHIP</p>
+            <h1 class="home-title">TRUECHIP FOOTBALL<br>CHAMPIONSHIP</h1>
+            <p class="home-tagline" data-i18n="welcomeTitle">Một mùa giải. Một mục tiêu. Một nhà vô địch.</p>
+            <p class="home-text" data-i18n="welcomeText">Nơi tinh thần đồng đội, sự cạnh tranh và niềm đam mê bóng đá hội tụ.</p>
+          </div>
 
-        </section>
-
-        <nav class="feature-nav" aria-label="Main sections">
-          <button class="feature-card" type="button" data-view="season">
-            <span class="feature-icon">🏆</span>
-            <span data-i18n="season">Mùa giải</span>
-            <small data-i18n="seasonSub">Thông tin mùa giải</small>
-          </button>
-          <button class="feature-card" type="button" data-view="rules">
-            <span class="feature-icon">📜</span>
-            <span data-i18n="rules">Luật thi đấu</span>
-            <small data-i18n="rulesSub">Thể lệ & quy định</small>
-          </button>
-          <button class="feature-card" type="button" data-view="overall">
-            <span class="feature-icon">👥</span>
-            <span data-i18n="overall">Hồ sơ cầu thủ</span>
-            <small data-i18n="overallSub">Thống kê, danh hiệu & thành tích từng cầu thủ</small>
-          </button>
-        </nav>
-
-        <section class="welcome-section">
-          <p class="section-eyebrow" data-i18n="welcomeEyebrow">WELCOME TO THE CHAMPIONSHIP</p>
-          <h2 data-i18n="welcomeTitle">Một mùa giải. Một mục tiêu. Một nhà vô địch.</h2>
-          <p data-i18n="welcomeText">Nơi tinh thần đồng đội, sự cạnh tranh và niềm đam mê bóng đá hội tụ.</p>
-        </section>
+          <nav class="feature-nav" aria-label="Main sections">
+            <button class="feature-card" type="button" data-view="season">
+              <span data-i18n="season">Mùa giải</span>
+              <small data-i18n="seasonSub">Thông tin mùa giải</small>
+            </button>
+            <button class="feature-card" type="button" data-view="rules">
+              <span data-i18n="rules">Luật thi đấu</span>
+              <small data-i18n="rulesSub">Thể lệ & quy định</small>
+            </button>
+            <button class="feature-card" type="button" data-view="overall">
+              <span data-i18n="overall">Hồ sơ cầu thủ</span>
+              <small data-i18n="overallSub">Thống kê, danh hiệu & thành tích từng cầu thủ</small>
+            </button>
+          </nav>
+        </div>
       </section>
 
       <section class="season-view" id="seasonView" hidden>
@@ -204,6 +203,8 @@
       <span>© <span id="year"></span> Truechip Football Championship</span>
     </footer>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="./js/home-ball-3d.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
