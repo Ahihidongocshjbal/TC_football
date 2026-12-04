@@ -10,16 +10,20 @@ Each button downloads the same ZIP format:
 ```text
 truechip-obs-<season>.zip
 ├── tournament.json
-└── players/
+├── photo-manifest.json
+├── DOWNLOAD_IMAGES.bat
+├── download-players.ps1
+├── README_IMAGES.txt
+└── players/                 (created by the downloader)
     ├── <player-id>.jpg
     └── ...
 ```
 
 `tournament.json` contains only two top-level collections: `teams` and `matches`. Each team
-contains its ID, name, group and members (player ID, name and local `photo_file` path). Each match
-contains its order, round/stage/group, date, team references and unresolved knockout qualifiers.
-Player portraits are bundled locally. No season metadata, team logos, standings, awards, goals,
-livestream links, venue details or account data are exported.
+contains its ID, name, group and members (player ID, name and `photo_file`). `photo_file` is
+filled after the local downloader finishes. `photo-manifest.json` contains only public HTTPS
+CDN URLs needed to fetch player portraits. No season metadata, team logos, standings, awards,
+goals, livestream links, venue details or account data are exported.
 
 ## The two export buttons
 
@@ -31,20 +35,24 @@ livestream links, venue details or account data are exported.
 
 Both buttons create the same ZIP format.
 
-## Player photo download
+## Player photo download — no Worker required
 
-The export attempts to fetch the public CDN image. If browser CORS prevents that, it uses the
-Cloudflare Worker `GET /public-player/<players-path>` fallback. This read-only route is restricted
-to `players/` objects, which are already displayed publicly on the season roster. Team Draft
-can also use the existing authenticated `GET /download/<players-path>` endpoint when an Admin
-session is available. Any photo that still fails is reported; the ZIP can still be generated.
+The website does not fetch image bytes in the browser anymore. This avoids browser CORS restrictions
+and the previous Worker `/public-player/` HTTP 404 issue. Instead, the ZIP contains a manifest and
+a Windows PowerShell downloader. After extracting the ZIP, double-click `DOWNLOAD_IMAGES.bat`.
+The script downloads the public HTTPS image URLs directly from the CDN, validates PNG/JPEG/WEBP/GIF
+file signatures, retries failed downloads up to three times, creates `players/`, and updates
+`tournament.json` with local `photo_file` paths. It also writes `photo-download-report.txt`.
+
+No Cloudflare credentials, Worker deployment, API key, Node.js, or browser CORS permission is needed
+for the local image download. A normal internet connection and Windows PowerShell 5.1+ are enough.
 
 ## Deployment
 
-Deploy the updated website files, including `index.html`, `js/season-view.js`,
-`css/season-view.css`, `js/broadcast-export.js`, `team-draft.html`, and the unchanged Team Draft
-export integration. Deploy `worker/src/index.js` to Cloudflare so the public CORS fallback is
-available. No Supabase SQL migration is required and exporting does not modify database rows.
+Deploy the updated website files: `index.html`, `js/season-view.js`, `css/season-view.css`,
+`js/broadcast-export.js`, `team-draft.html`, and the existing related files as usual. The export
+no longer depends on a Cloudflare Worker route for image downloads. No Supabase SQL migration is
+required and exporting does not modify database rows.
 
-The public season page loads JSZip 3.10.1 from jsDelivr. The downloaded ZIP contains the player
-portraits, so the future OBS broadcast tool will not need CDN access at runtime.
+The public season page loads JSZip 3.10.1 from jsDelivr. The exported ZIP carries the local downloader
+so the future OBS broadcast tool does not need CDN access at runtime.

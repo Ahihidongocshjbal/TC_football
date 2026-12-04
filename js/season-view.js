@@ -40,11 +40,11 @@
       noInfo: "Chưa có thông tin được cập nhật.", seasonProgress: "TIẾN ĐỘ MÙA GIẢI", refresh: "Dữ liệu tự cập nhật mỗi 10 giây",
       homeSeasonSoon: "Sắp diễn ra", homeSeasonLive: "Đang diễn ra",
       exportObsTitle: "XUẤT DỮ LIỆU CHO OBS",
-      exportObsHint: "Tải danh sách đội, thành viên, ảnh cầu thủ và lịch thi đấu của mùa giải này.",
+      exportObsHint: "Tải danh sách đội, thành viên, lịch thi đấu và công cụ tải ảnh cầu thủ cho mùa giải này.",
       exportObsButton: "↓ Xuất dữ liệu OBS", exportObsBusy: "Đang chuẩn bị file...",
-      exportObsPreparing: "Đang đóng gói danh sách đội và ảnh cầu thủ...",
-      exportObsSuccess: "Đã xuất {file}: {teams} đội, {players} cầu thủ, {matches} trận, {photos} ảnh.",
-      exportObsPartial: "Đã xuất {file}, nhưng có {failed} ảnh chưa tải được: {names}.",
+      exportObsPreparing: "Đang đóng gói dữ liệu và danh sách URL ảnh...",
+      exportObsSuccess: "Đã xuất {file}: {teams} đội, {players} cầu thủ, {matches} trận. ZIP kèm {photos} URL ảnh và DOWNLOAD_IMAGES.bat để tải ảnh trực tiếp.",
+      exportObsPartial: "Đã xuất {file}: {teams} đội, {players} cầu thủ, {matches} trận. Có {photos} URL ảnh để tải bằng DOWNLOAD_IMAGES.bat; {failed} cầu thủ thiếu URL: {names}.",
       exportObsError: "Không thể xuất dữ liệu: "
     },
     en: {
@@ -67,11 +67,11 @@
       noInfo: "No information has been added yet.", seasonProgress: "SEASON PROGRESS", refresh: "Data refreshes automatically every 10 seconds",
       homeSeasonSoon: "Coming soon", homeSeasonLive: "Live now",
       exportObsTitle: "EXPORT DATA FOR OBS",
-      exportObsHint: "Download this season’s teams, rosters, player photos and match fixtures.",
+      exportObsHint: "Download this season’s teams, rosters, fixtures and a helper to fetch player photos.",
       exportObsButton: "↓ Export OBS data", exportObsBusy: "Preparing file...",
-      exportObsPreparing: "Packaging teams and player photos...",
-      exportObsSuccess: "Exported {file}: {teams} teams, {players} players, {matches} matches, {photos} photos.",
-      exportObsPartial: "Exported {file}, but {failed} photos could not be downloaded: {names}.",
+      exportObsPreparing: "Packaging team data and player photo URLs...",
+      exportObsSuccess: "Exported {file}: {teams} teams, {players} players, {matches} matches. ZIP includes {photos} photo URLs and DOWNLOAD_IMAGES.bat to fetch them directly.",
+      exportObsPartial: "Exported {file}: {teams} teams, {players} players, {matches} matches. {photos} photo URLs can be fetched with DOWNLOAD_IMAGES.bat; {failed} players have no photo URL: {names}.",
       exportObsError: "Could not export data: "
     }
   };
@@ -639,22 +639,22 @@
       const result = await window.TFCBroadcastExport.download(
         { season: bundle.season, teams, matches },
         { onProgress: progress => {
-          if (message) message.textContent = `${t("exportObsPreparing")} ${progress.completed}/${progress.total}${progress.name ? ` · ${progress.name}` : ""}`;
+          if (message) message.textContent = `${t("exportObsPreparing")} ${progress.completed}/${progress.total}`;
         }}
       );
-      const failed = result.failedPhotos || [];
+      const missing = result.missingPhotos || [];
       if (message) {
-        const template = failed.length ? t("exportObsPartial") : t("exportObsSuccess");
+        const template = missing.length ? t("exportObsPartial") : t("exportObsSuccess");
         message.textContent = template
           .replace("{file}", result.fileName)
           .replace("{teams}", result.teamCount)
           .replace("{players}", result.playerCount)
           .replace("{matches}", result.matchCount)
           .replace("{photos}", result.photoCount)
-          .replace("{failed}", failed.length)
-          .replace("{names}", failed.map(item => `${item.name} (${item.error})`).join("; "));
-        message.classList.toggle("is-error", failed.length > 0);
-        message.classList.toggle("is-success", failed.length === 0);
+          .replace("{failed}", missing.length)
+          .replace("{names}", missing.map(item => `${item.name} (${item.error})`).join("; "));
+        message.classList.toggle("is-error", missing.length > 0);
+        message.classList.toggle("is-success", missing.length === 0);
       }
     } catch (error) {
       if (message) {

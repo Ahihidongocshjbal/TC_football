@@ -397,7 +397,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 const TEAM_DRAFT_I18N = {
  vi: {
   toolEyebrow:"MATCHDAY TOOLKIT",toolTitle:"Chia team & chia bảng đấu",toolSubtitle:"No Mercy. Just Victory.",
-  exportObsTitle:"Xuất dữ liệu cho OBS",exportObsSub:"Đóng gói danh sách đội, thành viên, ảnh cầu thủ và lịch thi đấu thành một file ZIP.",exportObsButton:"↓ Xuất dữ liệu OBS",exportObsBusy:"Đang xuất dữ liệu...",
+  exportObsTitle:"Xuất dữ liệu cho OBS",exportObsSub:"Đóng gói danh sách đội, thành viên, lịch thi đấu và công cụ tải ảnh cầu thủ thành một file ZIP.",exportObsButton:"↓ Xuất dữ liệu OBS",exportObsBusy:"Đang xuất dữ liệu...",
   rosterTitle:"01. Danh sách cầu thủ",rosterSub:"Mỗi dòng là một người. Có thể dán danh sách nhiều dòng.",
   tierS:"S tier",tierA:"A tier",tierPlay:"Biết đá tier",tierTank:"Tanker tier",tierGift:"Quà tặng cs tier",tierGk:"Thủ môn",
   tierLabelS:"S TIER",tierLabelA:"A TIER",tierLabelPlay:"BIẾT ĐÁ",tierLabelTank:"TANKER",tierLabelGift:"QUÀ TẶNG CS",tierLabelGk:"THỦ MÔN",
@@ -470,7 +470,7 @@ const TEAM_DRAFT_I18N = {
  },
  en: {
   toolEyebrow:"MATCHDAY TOOLKIT",toolTitle:"Team & Fixture Draft",toolSubtitle:"No Mercy. Just Victory.",
-  exportObsTitle:"Export OBS data",exportObsSub:"Package teams, rosters, player photos and fixtures into one ZIP file.",exportObsButton:"↓ Export OBS data",exportObsBusy:"Exporting data...",
+  exportObsTitle:"Export OBS data",exportObsSub:"Package teams, rosters, fixtures and a player-photo downloader into one ZIP file.",exportObsButton:"↓ Export OBS data",exportObsBusy:"Exporting data...",
   rosterTitle:"01. Player roster",rosterSub:"One player per line. You can paste a multi-line list.",
   tierS:"S tier",tierA:"A tier",tierPlay:"Skilled tier",tierTank:"Tanker tier",tierGift:"Beginner tier",tierGk:"Goalkeepers",
   tierLabelS:"S TIER",tierLabelA:"A TIER",tierLabelPlay:"SKILLED",tierLabelTank:"TANKER",tierLabelGift:"BEGINNER",tierLabelGk:"GOALKEEPERS",
@@ -1736,20 +1736,20 @@ async function exportDraftForObs() {
     draftExportBusy = true;
     button.disabled = true;
     button.textContent = tdT("exportObsBusy");
-    draftSetMessage("draftObsExportMessage", UI.t("Đang chuẩn bị dữ liệu và tải ảnh cầu thủ..."));
+    draftSetMessage("draftObsExportMessage", UI.t("Đang đóng gói dữ liệu và danh sách URL ảnh..."));
     const result = await window.TFCBroadcastExport.download(
       { season, teams, matches },
       { onProgress: progress => {
         draftSetMessage("draftObsExportMessage",
-          UI.msg`Đang tải ảnh cầu thủ: ${progress.completed}/${progress.total}${progress.name ? ` · ${progress.name}` : ""}`);
+          UI.msg`Đang đóng gói danh sách URL ảnh: ${progress.completed}/${progress.total}`);
       }}
     );
-    const failed = result.failedPhotos || [];
+    const missing = result.missingPhotos || [];
     draftSetMessage("draftObsExportMessage",
-      failed.length
-        ? UI.msg`Đã tải ${result.fileName}. Có ${failed.length}/${result.playerCount} ảnh chưa tải được: ${failed.map(item => `${item.name}: ${item.error}`).join("; ")}.`
-        : UI.msg`Đã xuất ${result.fileName}: ${result.teamCount} đội, ${result.playerCount} cầu thủ, ${result.matchCount} trận và ${result.photoCount} ảnh.`,
-      failed.length ? "error" : "success");
+      missing.length
+        ? UI.msg`Đã xuất ${result.fileName}: ${result.teamCount} đội, ${result.playerCount} cầu thủ, ${result.matchCount} trận. Có ${result.photoCount} URL ảnh để tải bằng DOWNLOAD_IMAGES.bat; ${missing.length} cầu thủ thiếu URL: ${missing.map(item => `${item.name}: ${item.error}`).join("; ")}.`
+        : UI.msg`Đã xuất ${result.fileName}: ${result.teamCount} đội, ${result.playerCount} cầu thủ, ${result.matchCount} trận. ZIP kèm ${result.photoCount} URL ảnh và DOWNLOAD_IMAGES.bat để tải ảnh trực tiếp.`,
+      missing.length ? "error" : "success");
   } catch (error) {
     draftSetMessage("draftObsExportMessage", error.message || String(error), "error");
   } finally {

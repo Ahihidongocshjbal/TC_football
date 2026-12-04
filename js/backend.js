@@ -52,8 +52,8 @@
 
   async function hydratePlayerPhotos(players, awards) {
     // Season roster rows may already contain photo_url but omit photo_path.
-    // OBS export needs photo_path as well so the Worker can fetch R2 objects
-    // without relying on browser CORS for the public CDN domain.
+    // OBS export keeps photo_path so its local PowerShell downloader can build
+    // a public CDN URL when photo_url is missing, without browser CORS or Worker access.
     const needsLookup = [...players, ...awards].filter(row =>
       row.player_id && (!row.photo_url || !row.photo_path)
     );
