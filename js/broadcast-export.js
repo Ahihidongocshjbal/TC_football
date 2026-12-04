@@ -195,9 +195,8 @@ $reportPath = Join-Path $root "photo-download-report.txt"
 
 function Get-SafeBaseName([string]$Value) {
   $name = [string]$Value
-  $name = $name.Normalize([Text.NormalizationForm]::FormD)
-  $name = [regex]::Replace($name, '\p{Mn}', '')
-  $name = $name -replace '[đĐ]', 'd'
+  # Keep this script ASCII-only for Windows PowerShell 5.1 compatibility.
+  # Player IDs are used as file names, so Vietnamese transliteration is unnecessary.
   $name = $name.ToLowerInvariant() -replace '[^a-z0-9]+', '-'
   $name = $name.Trim('-')
   if ([string]::IsNullOrWhiteSpace($name)) { return 'player' }
