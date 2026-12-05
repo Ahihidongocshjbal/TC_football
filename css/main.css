@@ -588,22 +588,31 @@ body.is-home .home-layout{animation:homeReveal .5s ease-out both}
     font-size: 10px;
   }
 
-  /* On phones this shortcut belongs in the page flow, not over the footer. */
+  /* Floating season shortcut: keep it anchored to the viewport, outside page flow. */
   body.is-home .ongoing-season-float:not([hidden]) {
-    position: static;
-    z-index: auto;
-    width: min(220px, 100%);
-    margin: 12px 0 0 auto;
+    position: fixed !important;
+    z-index: 9998;
+    top: auto;
+    right: 14px;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    left: auto;
+    width: min(190px, calc(100vw - 28px));
+    margin: 0;
     display: grid;
     justify-items: stretch;
     gap: 8px;
-    pointer-events: auto;
+    pointer-events: none;
+  }
+
+  body.is-home .ongoing-season-float[hidden] {
+    display: none !important;
   }
 
   body.is-home .ongoing-season-button {
     width: 100%;
     min-height: 58px;
     padding: 9px 36px 9px 12px;
+    pointer-events: auto;
   }
 }
 
