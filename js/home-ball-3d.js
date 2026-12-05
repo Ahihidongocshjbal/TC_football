@@ -90,7 +90,7 @@
   }
 
   function buildBallTexture() {
-    const W = 2048, H = 1024;
+    const W = 1024, H = 512;
     const c = document.createElement("canvas");
     c.width = W;
     c.height = H;
@@ -133,8 +133,18 @@
     return [a[0] / len, a[1] / len, a[2] / len];
   }
 
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const homeView = document.getElementById("homeView");
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: "high-performance"
+  });
+
+  // The ball is decorative. Cap GPU work instead of rendering a huge
+  // 2x/3x device-pixel canvas at the monitor's full refresh rate.
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+  renderer.setPixelRatio(pixelRatio);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 10);
@@ -148,31 +158,113 @@
   rim.position.set(2, -1, -2);
   scene.add(rim);
 
+  // Smaller texture and capped anisotropy are visually sufficient for a
+  // background decoration and substantially reduce GPU texture bandwidth.
   const texture = new THREE.CanvasTexture(buildBallTexture());
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
 
-  const geometry = new THREE.SphereGeometry(1, 48, 32);
-  const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.55, metalness: 0.05 });
+  const geometry = new THREE.SphereGeometry(1, 40, 28);
+  const material = new THREE.MeshStandardMaterial({
+    map: texture,
+    roughness: 0.55,
+    metalness: 0.05
+  });
   const sphere = new THREE.Mesh(geometry, material);
   sphere.rotation.z = 0.35;
   scene.add(sphere);
 
+  let lastSize = 0;
   function resize() {
+    if (!canvas.isConnected) return;
     const size = Math.max(canvas.clientWidth, canvas.clientHeight, 1);
+    if (size === lastSize) return;
+    lastSize = size;
     renderer.setSize(size, size, false);
     camera.aspect = 1;
     camera.updateProjectionMatrix();
+    if (!running && isActive()) renderer.render(scene, camera);
   }
-  resize();
-  window.addEventListener("resize", resize);
 
-  let last = performance.now();
-  function animate(now) {
-    const dt = (now - last) / 1000;
-    last = now;
-    sphere.rotation.y += dt * 0.35;
-    renderer.render(scene, camera);
-    requestAnimationFrame(animate);
+  let active = !homeView || !homeView.hidden;
+  let running = false;
+  let frameId = 0;
+  let lastFrameTime = 0;
+  const targetFrameMs = 1000 / 30;
+
+  function isActive() {
+    return active && !document.hidden;
   }
-  requestAnimationFrame(animate);
+
+  function stopAnimation() {
+    running = false;
+    lastFrameTime = 0;
+    if (frameId) {
+      cancelAnimationFrame(frameId);
+      frameId = 0;
+    }
+  }
+
+  function animate(now) {
+    if (!running || !isActive()) {
+      stopAnimation();
+      return;
+    }
+
+    // Keep a single RAF alive but render only 30 frames per second.
+    if (now - lastFrameTime >= targetFrameMs) {
+      const dt = lastFrameTime ? Math.min((now - lastFrameTime) / 1000, 0.1) : 1 / 30;
+      lastFrameTime = now;
+      sphere.rotation.y += dt * 0.35;
+      renderer.render(scene, camera);
+    }
+
+    frameId = requestAnimationFrame(animate);
+  }
+
+  function startAnimation() {
+    if (running || !isActive()) return;
+    resize();
+    running = true;
+    lastFrameTime = 0;
+    frameId = requestAnimationFrame(animate);
+  }
+
+  // main.js hides/shows #homeView when navigating between homepage tabs.
+  // Observe that state so the GPU does no work while another tab is open.
+  if (homeView) {
+    const viewObserver = new MutationObserver(() => {
+      active = !homeView.hidden;
+      if (active) startAnimation();
+      else stopAnimation();
+    });
+    viewObserver.observe(homeView, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (isActive()) startAnimation();
+    else stopAnimation();
+  });
+
+  window.addEventListener("resize", resize, { passive: true });
+  if (typeof ResizeObserver !== "undefined") {
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
+  }
+
+  window.addEventListener("pagehide", stopAnimation);
+  window.addEventListener("pageshow", () => {
+    if (isActive()) startAnimation();
+  });
+
+  canvas.addEventListener("webglcontextlost", event => {
+    event.preventDefault();
+    stopAnimation();
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    if (isActive()) startAnimation();
+  });
+
+  // Render one initial frame, then animate only while the homepage is visible.
+  resize();
+  if (isActive()) startAnimation();
 })();

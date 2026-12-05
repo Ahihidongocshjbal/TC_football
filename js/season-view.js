@@ -374,7 +374,7 @@
     const info = renderInfo(season);
     const missingTranslation = ["title","description","cancellation_reason","venue_name","venue_address"].some(f=> !(f==="title" && /^(Mùa|Season)\s+\d+$/i.test(season.title||"")) && TFCContent.read(season,f,language).missing) || bundle.media.some(m=>["caption","alt_text"].some(f=>TFCContent.read(m,f,language).missing));
     const statusLabel = seasonStatus(season.status);
-    let html = `<div class="season-detail-heading"><div><p class="season-eyebrow">TRUECHIP FOOTBALL CHAMPIONSHIP</p><h1>${esc(seasonTitle(season))}</h1></div><span class="season-detail-status season-status-${esc(season.status)}">${esc(statusLabel)}</span></div>`;
+    let html = `<div class="season-detail-heading"><div><h1>${esc(seasonTitle(season))}</h1></div><span class="season-detail-status season-status-${esc(season.status)}">${esc(statusLabel)}</span></div>`;
     if (missingTranslation) html += `<p class="season-muted" role="status">${language==="en"?"Some content is shown in its original language while translation is pending.":"Một số nội dung đang hiển thị bản gốc trong khi chờ dịch."}</p>`;
     if (season.description) html += `<p class="season-muted">${esc(localized(season,"description"))}</p>`;
     if (season.status === "cancelled") {
