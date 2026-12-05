@@ -308,3 +308,33 @@ body:not(.is-home) .ongoing-season-float{display:none!important}
 .season-export-message.is-error{color:#d95757}
 .season-export-message.is-success{color:#27875d}
 @media(max-width:520px){.season-export-panel{align-items:stretch}.season-export-button{width:100%}}
+
+
+/* Final mobile override: viewport-anchored floating season shortcut.
+   This stylesheet loads after main.css, so keep the rule here as the final cascade authority. */
+@media (max-width: 600px) {
+  body.is-home #ongoingSeasonFloat:not([hidden]) {
+    position: fixed !important;
+    top: auto !important;
+    right: 14px !important;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    left: auto !important;
+    z-index: 9998 !important;
+    width: min(190px, calc(100vw - 28px)) !important;
+    margin: 0 !important;
+    display: grid !important;
+    justify-items: stretch !important;
+    gap: 8px !important;
+    pointer-events: none !important;
+  }
+
+  body.is-home #ongoingSeasonFloat[hidden] {
+    display: none !important;
+  }
+
+  body.is-home #ongoingSeasonFloat .ongoing-season-button {
+    width: 100% !important;
+    min-height: 62px;
+    pointer-events: auto !important;
+  }
+}
